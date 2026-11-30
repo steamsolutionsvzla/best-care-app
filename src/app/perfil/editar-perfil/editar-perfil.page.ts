@@ -86,6 +86,9 @@ export class EditarPerfilPage {
   email = '';
   /** Correo con el que se abrió la pantalla; sirve para saber si cambió. */
   private originalEmail = '';
+  /** Cédula/tipo con que se abrió la pantalla; sirve para saber si cambió. */
+  private originalDocumentId = '';
+  private originalDocumentType: DocumentType = 'V';
 
   // Datos médicos (MedicalRecord)
   bloodType: BloodType = 'O+';
@@ -140,6 +143,9 @@ export class EditarPerfilPage {
 
     this.email = this.authService.currentUser()?.email ?? '';
     this.originalEmail = this.email;
+
+    this.originalDocumentId = this.documentId;
+    this.originalDocumentType = this.documentType;
 
     this.bloodType = medicalRecord.bloodType;
     this.isOrganDonor = !!medicalRecord.isOrganDonor;
@@ -212,9 +218,8 @@ export class EditarPerfilPage {
     }
 
     // La cédula solo se envía si el usuario la cambió.
-    const original = this.patientData.profile();
     const documentChanged =
-      this.documentId.trim() !== original.documentId.trim() || this.documentType !== original.documentType;
+      this.documentId.trim() !== this.originalDocumentId.trim() || this.documentType !== this.originalDocumentType;
 
     this.submitting.set(true);
     try {

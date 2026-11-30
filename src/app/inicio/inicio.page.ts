@@ -128,7 +128,8 @@ export class InicioPage {
   record = this.patientData.medicalRecord;
   age = this.patientData.age;
 
-  fullName = computed(() => `${this.profile().firstName} ${this.profile().lastName}`);
+  fullName = computed(() => `${this.profile().firstName} ${this.profile().lastName}`.trim());
+  hasProfileData = computed(() => Boolean(this.profile().firstName.trim() || this.profile().lastName.trim()));
 
   // ===== QR de emergencia (tarjeta principal) =====
   isQrOpen = signal(false);

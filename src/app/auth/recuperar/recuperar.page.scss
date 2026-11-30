@@ -155,6 +155,19 @@
       --placeholder-color: var(--ion-color-medium);
       --placeholder-opacity: 1;
     }
+
+    .eye-btn {
+      border: none;
+      background: transparent;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      color: var(--ion-color-medium);
+
+      ion-icon {
+        font-size: 19px;
+      }
+    }
   }
 }
 
