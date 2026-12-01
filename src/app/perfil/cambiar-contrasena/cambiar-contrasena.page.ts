@@ -20,9 +20,8 @@ import {
 import { addIcons } from 'ionicons';
 import { arrowBackOutline, lockClosedOutline, eyeOutline, eyeOffOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/services/auth.service';
-import { PatientDataService } from '../../core/services/patient-data.service';
 
-const MIN_PASSWORD_LENGTH = 8;
+const MIN_PASSWORD_LENGTH = 6;
 
 @Component({
   selector: 'app-cambiar-contrasena',
@@ -46,8 +45,10 @@ const MIN_PASSWORD_LENGTH = 8;
   styleUrls: ['./cambiar-contrasena.page.scss'],
 })
 export class CambiarContrasenaPage {
+  oldPassword = '';
   newPassword = '';
   confirmPassword = '';
+  showOldPassword = false;
   showPassword = false;
   showConfirmPassword = false;
 
@@ -56,7 +57,6 @@ export class CambiarContrasenaPage {
 
   constructor(
     private authService: AuthService,
-    private patientData: PatientDataService,
     private modalController: ModalController,
     private toastController: ToastController,
   ) {
@@ -66,8 +66,8 @@ export class CambiarContrasenaPage {
   async onSave() {
     this.errorMessage.set('');
 
-    if (!this.newPassword || !this.confirmPassword) {
-      this.errorMessage.set('Completa ambos campos para continuar.');
+    if (!this.oldPassword || !this.newPassword || !this.confirmPassword) {
+      this.errorMessage.set('Completa todos los campos para continuar.');
       return;
     }
     if (this.newPassword.length < MIN_PASSWORD_LENGTH) {
@@ -79,15 +79,15 @@ export class CambiarContrasenaPage {
       return;
     }
 
-    const token = this.authService.authToken();
-    if (!token) {
-      this.errorMessage.set('Tu sesión expiró. Vuelve a iniciar sesión.');
-      return;
-    }
-
     this.submitting.set(true);
     try {
-      await this.patientData.updateProfile(token, { password: this.newPassword });
+      const res = await this.authService.changePassword(this.oldPassword, this.newPassword);
+      if (!res.ok) {
+        this.errorMessage.set(res.error ?? 'No se pudo actualizar la contraseña. Intenta de nuevo.');
+        return;
+      }
+
+      this.oldPassword = '';
       this.newPassword = '';
       this.confirmPassword = '';
 
@@ -101,12 +101,8 @@ export class CambiarContrasenaPage {
 
       await this.goBack();
     } catch (err) {
-      console.error('[BestCare][cambiar-contrasena] update falló', err);
-      this.errorMessage.set(
-        err instanceof Error && err.message
-          ? err.message
-          : 'No se pudo actualizar la contraseña. Intenta de nuevo.',
-      );
+      console.error('[BestCare][cambiar-contrasena] change-password falló', err);
+      this.errorMessage.set('No se pudo actualizar la contraseña. Intenta de nuevo.');
     } finally {
       this.submitting.set(false);
     }

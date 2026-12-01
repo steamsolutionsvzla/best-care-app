@@ -215,6 +215,24 @@ export class AuthService {
     }
   }
 
+  /** POST /api/v2/patient/change-password */
+  async changePassword(old_password: string, new_password: string): Promise<{ ok: boolean; error?: string }> {
+    const auth_token = this.authToken();
+    if (!auth_token) {
+      return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.' };
+    }
+    try {
+      await this.api.post('/patient/change-password', {
+        jsonrpc: '2.0',
+        method: 'call',
+        params: { auth_token, old_password, new_password },
+      });
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: this.messageFor(err) };
+    }
+  }
+
   private async clearSession(): Promise<void> {
     await this.tokenStorage.clearToken();
     this.authToken.set(null);
