@@ -17,17 +17,28 @@
     </div>
 
     <div class="profile-card-body">
-      <div class="profile-avatar">
+      <div *ngIf="hasProfileData()" class="profile-avatar">
         <img [src]="profile().avatarUrl || 'assets/imgs/icn-avatar.svg'" alt="avatar" />
         <span class="profile-avatar-badge" aria-hidden="true">
           <ion-icon name="checkmark"></ion-icon>
         </span>
       </div>
 
-      <div class="profile-card-info">
+      <div class="profile-card-info" *ngIf="hasProfileData(); else welcomeInfo">
         <h2>{{ fullName() }}</h2>
-        <p>Nac. {{ profile().birthDate | date:'d MMM y':'':'es-MX' }} · {{ age() }} años</p>
+        <p *ngIf="profile().birthDate">Nac. {{ profile().birthDate | date:'d MMM y':'':'es-MX' }} · {{ age() }} años</p>
       </div>
+
+      <ng-template #welcomeInfo>
+        <div class="profile-card-info profile-card-info--welcome">
+          <p class="welcome-message"><strong>Te damos la bienvenida</strong>, completa tus datos para que podamos cuidar
+            de ti</p>
+          <span class="welcome-cta">
+            Completar perfil
+            <ion-icon name="chevron-forward"></ion-icon>
+          </span>
+        </div>
+      </ng-template>
 
       <!-- ===== Miniatura del QR de emergencia ===== -->
       <button type="button" class="profile-card-qr" aria-label="Ver mi código QR de emergencia completo"
@@ -355,12 +366,8 @@
 
           <div class="bc-field">
             <label class="bc-field-label">Fecha de diagnóstico (opcional)</label>
-            <app-date-picker
-              label="Fecha de diagnóstico"
-              placeholder="Seleccionar fecha"
-              icon="calendar-outline"
-              [(ngModel)]="newDiagnosisDate"
-            ></app-date-picker>
+            <app-date-picker label="Fecha de diagnóstico" placeholder="Seleccionar fecha" icon="calendar-outline"
+              [(ngModel)]="newDiagnosisDate"></app-date-picker>
           </div>
 
           <div class="bc-field">

@@ -6,7 +6,7 @@
         <ion-icon name="arrow-back-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title>Editar mis datos</ion-title>
+    <ion-title>Mis datos</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -51,12 +51,8 @@
       <ion-input label="Teléfono" labelPlacement="floating" type="tel" [(ngModel)]="phone"></ion-input>
     </ion-item>
 
-    <app-date-picker
-      label="Fecha de nacimiento"
-      placeholder="Seleccionar fecha"
-      icon="calendar-outline"
-      [(ngModel)]="birthDate"
-    ></app-date-picker>
+    <app-date-picker label="Fecha de nacimiento" placeholder="Seleccionar fecha" icon="calendar-outline"
+      [(ngModel)]="birthDate"></app-date-picker>
 
     <ion-item class="bc-input" lines="none">
       <ion-icon name="male-female-outline" slot="start"></ion-icon>

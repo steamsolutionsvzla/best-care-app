@@ -98,9 +98,16 @@ export class PerfilPage {
           text: 'Eliminar',
           role: 'destructive',
           cssClass: 'alert-danger-btn',
-          handler: () => {
-            // TODO: reemplazar por llamada real a la API (DELETE /account)
-            this.authService.logout();
+          handler: async () => {
+            const res = await this.authService.deleteAccount();
+            if (!res.ok) {
+              const errAlert = await this.alertController.create({
+                header: 'No se pudo eliminar',
+                message: res.error ?? 'Ocurrió un error al desactivar tu cuenta. Intenta de nuevo.',
+                buttons: ['Aceptar'],
+              });
+              await errAlert.present();
+            }
           },
         },
       ],

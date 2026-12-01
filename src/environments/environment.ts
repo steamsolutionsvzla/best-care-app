@@ -7,8 +7,16 @@ export const environment = {
   // Bigback (API REST v2 + FHIR) - Best Care
   // TODO: si el equipo backend habilita un ambiente de staging/QA,
   // apuntar aquí a esa URL en lugar de producción.
-  apiUrl: 'https://bigback.bestclinic.io/api/v2',
-  fhirUrl: 'https://bigback.bestclinic.io/fhir',
+
+
+  // PROD
+  // apiUrl: 'https://bigback.bestclinic.io/api/v2',
+  // fhirUrl: 'https://bigback.bestclinic.io/fhir',
+
+
+  //DEV 
+  apiUrl: 'https://bigback-dev.bestclinic.io/api/v2',
+  fhirUrl: 'https://bigback-dev.bestclinic.io/fhir',
 };
 
 /*

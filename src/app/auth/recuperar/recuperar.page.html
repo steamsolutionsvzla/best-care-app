@@ -23,10 +23,10 @@
 
   <div class="recuperar-screen">
 
-    <!-- ===== Estado 1: pedir el correo ===== -->
-    <form class="credentials-form" *ngIf="!sent()" (ngSubmit)="onSubmit()">
+    <!-- ===== Paso 1: pedir el correo ===== -->
+    <form class="credentials-form" *ngIf="step() === 'email'" (ngSubmit)="onRequestOtp()">
       <p class="intro-text">
-        Escribe el correo con el que te registraste; te enviaremos las instrucciones para restablecer tu contraseña.
+        Escribe el correo con el que te registraste; te enviaremos un código de verificación.
       </p>
 
       <div class="field-group">
@@ -45,7 +45,7 @@
       <ion-button expand="block" type="submit" class="submit-btn" [disabled]="submitting()">
         <ion-spinner name="crescent" *ngIf="submitting()"></ion-spinner>
         <ng-container *ngIf="!submitting()">
-          Enviar instrucciones
+          Enviar código
           <ion-icon name="paper-plane-outline" slot="end"></ion-icon>
         </ng-container>
       </ion-button>
@@ -55,13 +55,88 @@
       </ion-button>
     </form>
 
-    <!-- ===== Estado 2: confirmación de envío ===== -->
-    <div class="confirmation" *ngIf="sent()">
+    <!-- ===== Paso 2: validar código OTP ===== -->
+    <form class="credentials-form" *ngIf="step() === 'otp'" (ngSubmit)="onValidateOtp()">
+      <p class="intro-text">
+        Ingresa el código que enviamos a <strong>{{ email }}</strong>.
+      </p>
+
+      <div class="field-group">
+        <span class="field-group__label">Código de verificación</span>
+        <div class="field-group__control">
+          <ion-icon name="key-outline"></ion-icon>
+          <ion-input type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Ej. 548217"
+            [(ngModel)]="otpCode" name="otpCode"></ion-input>
+        </div>
+      </div>
+
+      <ion-text color="danger" *ngIf="errorMessage()">
+        <p class="error-text">{{ errorMessage() }}</p>
+      </ion-text>
+
+      <ion-button expand="block" type="submit" class="submit-btn" [disabled]="submitting()">
+        <ion-spinner name="crescent" *ngIf="submitting()"></ion-spinner>
+        <ng-container *ngIf="!submitting()">
+          Validar código
+        </ng-container>
+      </ion-button>
+
+      <ion-button expand="block" fill="clear" size="small" type="button" (click)="onRequestOtp()" [disabled]="submitting()" class="back-link">
+        Reenviar código
+      </ion-button>
+      <ion-button expand="block" fill="clear" size="small" type="button" (click)="backToEmail()" [disabled]="submitting()" class="back-link">
+        Cambiar correo
+      </ion-button>
+    </form>
+
+    <!-- ===== Paso 3: nueva contraseña ===== -->
+    <form class="credentials-form" *ngIf="step() === 'reset'" (ngSubmit)="onResetPassword()">
+      <p class="intro-text">
+        Crea tu nueva contraseña para <strong>{{ email }}</strong>.
+      </p>
+
+      <div class="field-group">
+        <span class="field-group__label">Nueva contraseña</span>
+        <div class="field-group__control">
+          <ion-icon name="lock-closed-outline"></ion-icon>
+          <ion-input [type]="showPassword ? 'text' : 'password'" autocomplete="new-password"
+            placeholder="Mínimo 6 caracteres" [(ngModel)]="newPassword" name="newPassword"></ion-input>
+          <button type="button" class="eye-btn" (click)="showPassword = !showPassword" aria-label="Mostrar contraseña">
+            <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-group__label">Confirmar contraseña</span>
+        <div class="field-group__control">
+          <ion-icon name="lock-closed-outline"></ion-icon>
+          <ion-input [type]="showConfirmPassword ? 'text' : 'password'" autocomplete="new-password"
+            placeholder="Repite tu contraseña" [(ngModel)]="confirmPassword" name="confirmPassword"></ion-input>
+          <button type="button" class="eye-btn" (click)="showConfirmPassword = !showConfirmPassword" aria-label="Mostrar contraseña">
+            <ion-icon [name]="showConfirmPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+          </button>
+        </div>
+      </div>
+
+      <ion-text color="danger" *ngIf="errorMessage()">
+        <p class="error-text">{{ errorMessage() }}</p>
+      </ion-text>
+
+      <ion-button expand="block" type="submit" class="submit-btn" [disabled]="submitting()">
+        <ion-spinner name="crescent" *ngIf="submitting()"></ion-spinner>
+        <ng-container *ngIf="!submitting()">
+          Cambiar contraseña
+        </ng-container>
+      </ion-button>
+    </form>
+
+    <!-- ===== Paso 4: confirmación ===== -->
+    <div class="confirmation" *ngIf="step() === 'done'">
       <ion-icon name="checkmark-circle-outline" class="confirmation__icon"></ion-icon>
-      <h2>Revisa tu correo</h2>
+      <h2>Contraseña actualizada</h2>
       <p>
-        Si <strong>{{ email }}</strong> está registrado en Best Care, te enviamos un correo con los pasos para
-        restablecer tu contraseña.
+        Tu contraseña se restableció correctamente. Ya puedes iniciar sesión con tu nueva clave.
       </p>
       <ion-button expand="block" class="submit-btn" (click)="goToLogin()">
         Volver a iniciar sesión

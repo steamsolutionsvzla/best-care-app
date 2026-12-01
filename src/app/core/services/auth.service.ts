@@ -11,7 +11,9 @@ import {
   AuthResponse,
   CreatePatientRequest,
   FhirPatient,
-  RecoverPasswordRequest,
+  RecoveryRequest,
+  RecoveryValidateRequest,
+  RecoveryResetRequest,
 } from '../models/api-dto.model';
 
 @Injectable({ providedIn: 'root' })
@@ -71,23 +73,13 @@ export class AuthService {
 
   /** POST /api/v2/patient/create, seguido de login automático */
   async register(
-    firstName: string,
-    lastName: string,
     correo: string,
-    phone: string,
     password: string,
-    documentType?: string,
-    documentId?: string,
   ): Promise<{ ok: boolean; error?: string }> {
     try {
       const body: CreatePatientRequest = {
-        first_name: firstName,
-        last_name: lastName,
         correo,
-        phone,
         password,
-        document_type: documentType,
-        document_id: documentId,
       };
       await this.api.post('/patient/create', body);
       // El endpoint de creación no retorna token en la colección de Postman,
@@ -208,6 +200,21 @@ export class AuthService {
     this.router.navigateByUrl('/auth/login', { replaceUrl: true });
   }
 
+  /** POST /api/v2/patient/delete-account */
+  async deleteAccount(): Promise<{ ok: boolean; error?: string }> {
+    const auth_token = this.authToken();
+    if (!auth_token) {
+      return { ok: false, error: 'Tu sesión expiró. Vuelve a iniciar sesión.' };
+    }
+    try {
+      await this.api.post('/patient/delete-account', { auth_token });
+      this.logout();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: this.messageFor(err) };
+    }
+  }
+
   private async clearSession(): Promise<void> {
     await this.tokenStorage.clearToken();
     this.authToken.set(null);
@@ -215,29 +222,37 @@ export class AuthService {
     this.patientData.clear();
   }
 
-  /**
-   * POST /api/v2/patient/recover-password
-   *
-   * ⚠️ SIN CONFIRMAR CON BACKEND (mismo caso que loginWithNip más abajo):
-   * no existe, en la colección de Postman "Paciente Bigback" entregada
-   * hasta ahora, un endpoint de recuperación de contraseña. Se apuesta
-   * por seguir la misma convención que create/auth/update (ruta bajo
-   * /patient/, campo "correo" en el body) porque es lo más consistente
-   * con el resto de la API, PERO la ruta real podría ser otra
-   * (/patient/forgot-password, /patient/reset-password, etc.) o requerir
-   * un segundo paso con código de verificación + nueva contraseña.
-   *
-   * TODO(backend): confirmar con el equipo de Bigback la ruta exacta, el
-   * payload esperado, y si el flujo es de un solo paso (enlace al correo)
-   * o de dos pasos (código + nueva contraseña) — y ajustar aquí. También
-   * conviene confirmar si, por seguridad, Bigback ya responde siempre
-   * "éxito" sin importar si el correo existe (para no revelar cuentas
-   * registradas); si no lo hace, considerar homogeneizar ese mensaje acá.
-   */
+  /** POST /api/v2/patient/recovery/request */
   async requestPasswordRecovery(correo: string): Promise<{ ok: boolean; error?: string }> {
     try {
-      const body: RecoverPasswordRequest = { correo };
-      await this.api.post('/patient/recover-password', body);
+      const body: RecoveryRequest = { correo };
+      await this.api.post('/patient/recovery/request', body);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: this.messageFor(err) };
+    }
+  }
+
+  /** POST /api/v2/patient/recovery/validate */
+  async validateRecoveryOtp(correo: string, otp_code: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const body: RecoveryValidateRequest = { correo, otp_code };
+      await this.api.post('/patient/recovery/validate', body);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: this.messageFor(err) };
+    }
+  }
+
+  /** POST /api/v2/patient/recovery/reset */
+  async resetPasswordWithOtp(
+    correo: string,
+    otp_code: string,
+    new_password: string,
+  ): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const body: RecoveryResetRequest = { correo, otp_code, new_password };
+      await this.api.post('/patient/recovery/reset', body);
       return { ok: true };
     } catch (err) {
       return { ok: false, error: this.messageFor(err) };

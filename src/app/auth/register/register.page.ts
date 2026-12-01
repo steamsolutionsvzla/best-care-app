@@ -87,10 +87,7 @@ export class RegisterPage {
     try {
       // shortcut: AuthService.register still requires firstName/lastName/phone, update when backend drops them
       const result = await this.authService.register(
-        '',
-        '',
         this.email.trim(),
-        '',
         this.password,
       );
       if (!result.ok) {

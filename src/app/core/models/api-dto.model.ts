@@ -10,13 +10,9 @@
 
 /** POST /api/v2/patient/create */
 export interface CreatePatientRequest {
-  first_name: string;
-  last_name: string;
   correo: string;
-  phone: string;
   password: string;
-  document_type?: string;
-  document_id?: string;
+
 }
 
 /** POST /api/v2/patient/auth */
@@ -31,21 +27,22 @@ export interface AuthResponse {
   [key: string]: unknown;
 }
 
-/**
- * POST /api/v2/patient/recover-password
- *
- * ⚠️ SIN CONFIRMAR CON BACKEND: a diferencia de create/auth/me/update, no
- * hay un endpoint de recuperación de contraseña en la colección de
- * Postman "Paciente Bigback" entregada hasta ahora. Se sigue la misma
- * convención de nombres que el resto de /patient/* (campo "correo",
- * snake_case) como apuesta razonable — ver la nota completa junto a
- * AuthService.requestPasswordRecovery(). Cuando el equipo de backend
- * confirme la ruta real (puede que sea /patient/forgot-password,
- * /patient/reset-password, etc.) y el payload esperado, ajustar solo ahí
- * y en ese método; el resto de la app (RecuperarPage) no cambia.
- */
-export interface RecoverPasswordRequest {
+/** POST /api/v2/patient/recovery/request */
+export interface RecoveryRequest {
   correo: string;
+}
+
+/** POST /api/v2/patient/recovery/validate */
+export interface RecoveryValidateRequest {
+  correo: string;
+  otp_code: string;
+}
+
+/** POST /api/v2/patient/recovery/reset */
+export interface RecoveryResetRequest {
+  correo: string;
+  otp_code: string;
+  new_password: string;
 }
 
 /** POST /api/v2/patient/me (Accept: application/fhir+json) */
