@@ -1,0 +1,261 @@
+<!-- src/app/inicio/historial-detalle/historial-detalle.page.html -->
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="goBack()" aria-label="Volver">
+        <ion-icon name="arrow-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" (click)="openFormModal()" color="primary" [attr.aria-label]="meta().addLabel">
+        <ion-icon name="add-circle-outline" slot="start"></ion-icon>
+        Agregar
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding historial-content">
+  <h1 class="historial-title">{{ meta().title }}</h1>
+
+  <!-- ===== Listado según segmento ===== -->
+  <ng-container [ngSwitch]="segment()">
+
+    <!-- Alergias -->
+    <div class="list-section" *ngSwitchCase="'alergias'">
+      <div class="list-item" *ngFor="let allergy of record().allergies">
+        <div class="list-item-icon danger">
+          <ion-icon name="alert-circle"></ion-icon>
+        </div>
+        <div class="list-item-body">
+          <strong>{{ allergy.name }}</strong>
+          <span class="danger-text">Alergia confirmada</span>
+        </div>
+        <button class="icon-btn" aria-label="Eliminar alergia" (click)="removeAllergy(allergy.id, allergy.name)">
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="empty-state" *ngIf="record().allergies.length === 0">{{ meta().emptyText }}</div>
+    </div>
+
+    <!-- Medicamentos -->
+    <div class="list-section" *ngSwitchCase="'medicamentos'">
+      <div class="list-item" *ngFor="let med of record().currentMedications">
+        <div class="list-item-icon success">
+          <ion-icon name="medical-outline"></ion-icon>
+        </div>
+        <div class="list-item-body">
+          <strong>{{ med.name }}</strong>
+          <span class="muted-text">{{ med.dosage }} · {{ med.frequency }}</span>
+        </div>
+        <button class="icon-btn" aria-label="Eliminar medicamento" (click)="removeMedication(med.id, med.name)">
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="empty-state" *ngIf="record().currentMedications.length === 0">{{ meta().emptyText }}</div>
+    </div>
+
+    <!-- Diagnósticos -->
+    <div class="list-section" *ngSwitchCase="'diagnosticos'">
+      <div class="list-item" *ngFor="let dx of record().diagnoses">
+        <div class="list-item-icon primary">
+          <ion-icon name="document-text-outline"></ion-icon>
+        </div>
+        <div class="list-item-body">
+          <strong>{{ dx.name }}</strong>
+          <span class="muted-text" *ngIf="dx.diagnosedAt">Desde {{ dx.diagnosedAt | date:'MMM y':'':'es-MX' }}</span>
+        </div>
+        <span class="badge-status" [class.badge-status--activo]="dx.status === 'activo'">{{ dx.status }}</span>
+        <button class="icon-btn" aria-label="Eliminar diagnóstico" (click)="removeDiagnosis(dx.id, dx.name)">
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="empty-state" *ngIf="record().diagnoses.length === 0">{{ meta().emptyText }}</div>
+    </div>
+
+    <!-- Contactos de emergencia -->
+    <div class="list-section" *ngSwitchCase="'contactos'">
+      <div class="list-item" *ngFor="let contact of record().emergencyContacts">
+        <div class="list-item-icon info">
+          <ion-icon name="call-outline"></ion-icon>
+        </div>
+        <div class="list-item-body">
+          <strong>{{ contact.name }}</strong>
+          <span class="muted-text">{{ contact.relationship }} · {{ contact.phone }}</span>
+        </div>
+        <button class="icon-btn" aria-label="Eliminar contacto" (click)="removeContact(contact.id, contact.name)">
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="empty-state" *ngIf="record().emergencyContacts.length === 0">{{ meta().emptyText }}</div>
+    </div>
+
+  </ng-container>
+
+  <!-- ===== Modal con formulario de alta ===== -->
+  <ion-modal [isOpen]="isFormOpen()" [breakpoints]="[0, 0.85, 1]" [initialBreakpoint]="0.85"
+    (didDismiss)="closeFormModal()" class="bc-add-modal">
+    <ng-template>
+      <ion-content class="ion-padding bc-modal-content">
+        <div class="bc-modal-head">
+          <div class="bc-modal-head-text">
+            <span class="bc-modal-eyebrow">Historial médico</span>
+            <h2 class="bc-modal-title">{{ meta().addLabel }}</h2>
+          </div>
+          <button type="button" class="bc-modal-close" (click)="closeFormModal()" aria-label="Cerrar">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+
+        <ng-container [ngSwitch]="segment()">
+
+          <!-- Form Alergia -->
+          <ng-container *ngSwitchCase="'alergias'">
+            <div class="bc-field">
+              <label class="bc-field-label">Nombre de la alergia</label>
+              <div class="bc-input-box">
+                <ion-icon name="alert-circle-outline"></ion-icon>
+                <input type="text" placeholder="Ej. Penicilina" [(ngModel)]="newAllergyName" name="newAllergyName" />
+              </div>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Nivel de severidad</label>
+              <div class="bc-seg-tabs">
+                <button type="button" class="bc-seg-tab" [class.bc-seg-tab--active]="newAllergySeverity === 'leve'"
+                  (click)="newAllergySeverity = 'leve'">Leve</button>
+                <button type="button" class="bc-seg-tab" [class.bc-seg-tab--active]="newAllergySeverity === 'moderada'"
+                  (click)="newAllergySeverity = 'moderada'">Moderada</button>
+                <button type="button" class="bc-seg-tab" [class.bc-seg-tab--active]="newAllergySeverity === 'severa'"
+                  (click)="newAllergySeverity = 'severa'">Severa</button>
+              </div>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Reacción</label>
+              <div class="bc-input-box">
+                <ion-icon name="pulse-outline"></ion-icon>
+                <input type="text" placeholder="Ej. Urticaria, hinchazón..." [(ngModel)]="newAllergyReaction"
+                  name="newAllergyReaction" />
+              </div>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Notas (opcional)</label>
+              <textarea class="bc-textarea" rows="3" placeholder="Detalles adicionales para el personal médico..."
+                [(ngModel)]="newAllergyNotes" name="newAllergyNotes"></textarea>
+            </div>
+            <p class="modal-error" *ngIf="formError()">{{ formError() }}</p>
+            <button type="button" class="bc-save-btn" (click)="saveNewAllergy()">
+              <ion-icon name="add-circle-outline"></ion-icon>
+              Guardar alergia
+            </button>
+          </ng-container>
+
+          <!-- Form Medicamento -->
+          <ng-container *ngSwitchCase="'medicamentos'">
+            <div class="bc-field">
+              <label class="bc-field-label">Nombre del medicamento</label>
+              <div class="bc-input-box">
+                <ion-icon name="medical-outline"></ion-icon>
+                <input type="text" placeholder="Ej. Metformina" [(ngModel)]="newMedicationName"
+                  name="newMedicationName" />
+              </div>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Dosis</label>
+              <div class="bc-input-box">
+                <ion-icon name="medkit-outline"></ion-icon>
+                <input type="text" placeholder="Ej. 500 mg" [(ngModel)]="newMedicationDosage"
+                  name="newMedicationDosage" />
+              </div>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Frecuencia</label>
+              <div class="bc-input-box">
+                <ion-icon name="time-outline"></ion-icon>
+                <input type="text" placeholder="Ej. Cada 8 horas" [(ngModel)]="newMedicationFrequency"
+                  name="newMedicationFrequency" />
+              </div>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Notas (opcional)</label>
+              <textarea class="bc-textarea" rows="3" placeholder="Detalles adicionales para el personal médico..."
+                [(ngModel)]="newMedicationNotes" name="newMedicationNotes"></textarea>
+            </div>
+            <p class="modal-error" *ngIf="formError()">{{ formError() }}</p>
+            <button type="button" class="bc-save-btn" (click)="saveNewMedication()">
+              <ion-icon name="add-circle-outline"></ion-icon>
+              Guardar medicamento
+            </button>
+          </ng-container>
+
+          <!-- Form Diagnóstico -->
+          <ng-container *ngSwitchCase="'diagnosticos'">
+            <div class="bc-field">
+              <label class="bc-field-label">Nombre del diagnóstico</label>
+              <div class="bc-input-box">
+                <ion-icon name="document-text-outline"></ion-icon>
+                <input type="text" placeholder="Ej. Hipertensión" [(ngModel)]="newDiagnosisName"
+                  name="newDiagnosisName" />
+              </div>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Estado</label>
+              <div class="bc-seg-tabs">
+                <button type="button" class="bc-seg-tab" [class.bc-seg-tab--active]="newDiagnosisStatus === 'activo'"
+                  (click)="newDiagnosisStatus = 'activo'">Activo</button>
+                <button type="button" class="bc-seg-tab" [class.bc-seg-tab--active]="newDiagnosisStatus === 'controlado'"
+                  (click)="newDiagnosisStatus = 'controlado'">Controlado</button>
+                <button type="button" class="bc-seg-tab" [class.bc-seg-tab--active]="newDiagnosisStatus === 'resuelto'"
+                  (click)="newDiagnosisStatus = 'resuelto'">Resuelto</button>
+              </div>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Fecha de diagnóstico (opcional)</label>
+              <app-date-picker label="Fecha de diagnóstico" placeholder="Seleccionar fecha" icon="calendar-outline"
+                [(ngModel)]="newDiagnosisDate"></app-date-picker>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Notas (opcional)</label>
+              <textarea class="bc-textarea" rows="3" placeholder="Detalles adicionales para el personal médico..."
+                [(ngModel)]="newDiagnosisNotes" name="newDiagnosisNotes"></textarea>
+            </div>
+            <p class="modal-error" *ngIf="formError()">{{ formError() }}</p>
+            <button type="button" class="bc-save-btn" (click)="saveNewDiagnosis()">
+              <ion-icon name="add-circle-outline"></ion-icon>
+              Guardar diagnóstico
+            </button>
+          </ng-container>
+
+          <!-- Form Contacto -->
+          <ng-container *ngSwitchCase="'contactos'">
+            <div class="bc-field">
+              <label class="bc-field-label">Nombre</label>
+              <div class="bc-input-box">
+                <ion-icon name="person-outline"></ion-icon>
+                <input type="text" placeholder="Ej. María Pérez" [(ngModel)]="newContactName" name="newContactName" />
+              </div>
+            </div>
+            <div class="bc-field">
+              <label class="bc-field-label">Parentesco</label>
+              <div class="bc-input-box">
+                <ion-icon name="people-outline"></ion-icon>
+                <input type="text" placeholder="Ej. Madre, hermano, pareja..." [(ngModel)]="newContactRelationship"
+                  name="newContactRelationship" />
+              </div>
+            </div>
+            <div class="bc-field">
+              <app-phone-input label="Teléfono" [(ngModel)]="newContactPhone" name="newContactPhone"
+                (validChange)="newContactPhoneValid = $event"></app-phone-input>
+            </div>
+            <p class="modal-error" *ngIf="formError()">{{ formError() }}</p>
+            <button type="button" class="bc-save-btn" (click)="saveNewContact()">
+              <ion-icon name="add-circle-outline"></ion-icon>
+              Guardar contacto
+            </button>
+          </ng-container>
+
+        </ng-container>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+</ion-content>

@@ -2,8 +2,8 @@
 import { Injectable, signal } from '@angular/core';
 import { Coordenadas } from '../utils/geo.util';
 
-// Punto de referencia (CDMX) alrededor del cual se simula la posición del usuario.
-const ORIGEN_BASE: Coordenadas = { lat: 19.4326, lng: -99.1332 };
+// Punto de referencia (Caracas) alrededor del cual se simula la posición del usuario.
+const ORIGEN_BASE: Coordenadas = { lat: 10.4806, lng: -66.9036 };
 
 /**
  * Simula el comportamiento de un GPS real (delay al obtener el "fix" +

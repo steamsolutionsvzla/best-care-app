@@ -25,7 +25,17 @@ export const routes: Routes = [
     children: [
       {
         path: 'inicio',
-        loadComponent: () => import('./inicio/inicio.page').then(m => m.InicioPage),
+        children: [
+          {
+            path: '',
+            loadComponent: () => import('./inicio/inicio.page').then(m => m.InicioPage),
+          },
+          {
+            path: ':segment',
+            loadComponent: () =>
+              import('./inicio/historial-detalle/historial-detalle.page').then(m => m.HistorialDetallePage),
+          },
+        ],
       },
       {
         path: 'centros',

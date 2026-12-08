@@ -2,26 +2,14 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-title>Centros de Salud</ion-title>
-    <button
-      class="location-pill"
-      [class.location-pill--loading]="cargandoUbicacion()"
-      (click)="actualizarUbicacion()"
-      slot="end"
-    >
-      <ion-icon [name]="cargandoUbicacion() ? 'sync-outline' : 'location-sharp'"></ion-icon>
-      {{ cargandoUbicacion() ? 'Ubicando…' : 'CDMX' }}
-    </button>
+
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
 
-  <ion-searchbar
-    placeholder="Buscar centros..."
-    (ionInput)="onSearch($event)"
-    class="bc-searchbar"
-    [showClearButton]="'focus'"
-  ></ion-searchbar>
+  <ion-searchbar placeholder="Buscar por nombre, tipo o estado..." (ionInput)="onSearch($event)" class="bc-searchbar"
+    [showClearButton]="'focus'"></ion-searchbar>
 
   <!-- ===== Banner de emergencias ===== -->
   <div class="emergency-banner">
@@ -30,7 +18,7 @@
     </div>
     <div class="emergency-text">
       <strong>Emergencias: 911</strong>
-      <span>Cruz Roja · IMSS: 800 623...</span>
+      <span>Cruz Roja · Protección Civil</span>
     </div>
     <ion-button size="small" color="danger" (click)="callEmergency()">
       <ion-icon name="call-outline" slot="start"></ion-icon>
@@ -38,47 +26,17 @@
     </ion-button>
   </div>
 
-  <!-- ===== Mapa simulado con ruta hacia los centros cercanos ===== -->
+  <!-- ===== Mapa MapLibre con marcadores de centros_salud.geojson ===== -->
   <div class="map-card">
-    <div class="map-surface">
-      <div class="map-terrain"></div>
-      <div class="map-block map-block--1"></div>
-      <div class="map-block map-block--2"></div>
-      <div class="map-block map-block--3"></div>
+    <div #mapContainer class="map-surface"></div>
 
-      <svg
-        class="map-route"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        *ngIf="mapRoutePoints() as pts"
-      >
-        <polyline [attr.points]="pts" class="map-route__line"></polyline>
-      </svg>
-
-      <ng-container *ngIf="ubicacion(); else mapaCargando">
-        <span class="map-pin map-pin--you" [style.top.%]="50" [style.left.%]="50">
-          <span class="map-pin__pulse"></span>
-        </span>
-
-        <span
-          class="map-pin"
-          *ngFor="let d of mapDots(); let i = index"
-          [ngClass]="i === 0 ? 'map-pin--near' : (d.isOpenNow ? 'map-pin--primary' : 'map-pin--muted')"
-          [style.top.%]="d.top"
-          [style.left.%]="d.left"
-        ></span>
-      </ng-container>
-
-      <ng-template #mapaCargando>
-        <div class="map-loading">
-          <ion-spinner name="crescent"></ion-spinner>
-          <span>Obteniendo tu ubicación…</span>
-        </div>
-      </ng-template>
+    <div class="map-loading" *ngIf="loadingGeojson()">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span>Cargando centros de salud…</span>
     </div>
 
     <!-- Chip flotante con el centro más cercano -->
-    <div class="map-chip" *ngIf="featured() as f">
+    <div class="map-chip" *ngIf="featured() as f" (click)="focusCenter(f)" role="button" tabindex="0">
       <div class="map-chip__icon" [ngClass]="f.type">
         <ion-icon [name]="iconFor(f)"></ion-icon>
       </div>
@@ -89,14 +47,19 @@
     </div>
   </div>
 
-  <!-- ===== Panel de centros cercanos (Nombre, Distancia, Horario) ===== -->
+  <!-- ===== Listado optimizado (paginado con infinite scroll) ===== -->
   <div class="nearby-sheet">
     <div class="nearby-sheet__handle"></div>
-    <div class="bc-eyebrow section-label">Centros cercanos</div>
+    <div class="nearby-sheet__head">
+      <div class="bc-eyebrow section-label">Centros cercanos</div>
+      <span class="nearby-sheet__count" *ngIf="!loadingGeojson()">{{ filtered().length }} resultados</span>
+    </div>
 
     <div class="center-list">
-      <ng-container *ngIf="ubicacion(); else listaCargando">
-        <div class="center-item" *ngFor="let c of filtered(); let i = index" [class.center-item--near]="i === 0">
+      <ng-container *ngIf="!loadingGeojson() && ubicacion(); else listaCargando">
+        <div class="center-item" *ngFor="let c of visibleCenters(); let i = index; trackBy: trackById"
+          [class.center-item--near]="selectedCenterId() ? selectedCenterId() === c.id : (i === 0 && !searchTerm())"
+          (click)="focusCenter(c)" role="button" tabindex="0">
           <div class="center-item__icon" [ngClass]="c.type">
             <ion-icon [name]="iconFor(c)"></ion-icon>
           </div>
@@ -105,18 +68,17 @@
             <span class="center-item__meta">
               <ion-icon name="location-sharp"></ion-icon>
               {{ c.distanceKm }} km
-              <span class="dot-sep">·</span>
-              <ion-icon name="time-outline"></ion-icon>
-              {{ c.hours || (c.isOpenNow ? 'Abierto ahora' : 'Cerrado ahora') }}
+              <ng-container *ngIf="c.address">
+                <span class="dot-sep">·</span>
+                {{ c.address }}
+              </ng-container>
             </span>
           </div>
-          <span class="bc-pill" [ngClass]="c.isOpenNow ? 'bc-pill--success' : 'bc-pill--danger'">
-            {{ c.isOpenNow ? 'Abierto' : 'Cerrado' }}
-          </span>
+          <span class="bc-pill bc-pill--primary" *ngIf="c.category">{{ c.category }}</span>
         </div>
 
         <div class="empty-state" *ngIf="filtered().length === 0">
-          No se encontraron centros con ese nombre.
+          No se encontraron centros con ese criterio.
         </div>
       </ng-container>
 
@@ -132,6 +94,11 @@
         </div>
       </ng-template>
     </div>
+
+    <ion-infinite-scroll *ngIf="hasMore()" threshold="120px" (ionInfinite)="loadMore($event)">
+      <ion-infinite-scroll-content loadingSpinner="crescent"
+        loadingText="Cargando más centros..."></ion-infinite-scroll-content>
+    </ion-infinite-scroll>
   </div>
 
 </ion-content>

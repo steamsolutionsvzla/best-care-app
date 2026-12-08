@@ -1,0 +1,82 @@
+<!-- src/app/core/components/phone-input/phone-input.component.html -->
+<ion-item class="bc-input" lines="none" [class.bc-input--invalid]="!isValid()">
+  <ion-icon *ngIf="icon" slot="start" [name]="icon"></ion-icon>
+
+  <div class="phone-field">
+    <p class="phone-field__label" *ngIf="label">{{ label }}</p>
+    <div class="phone-field__row">
+      <button
+        type="button"
+        class="country-btn"
+        [disabled]="disabled"
+        (click)="openCountryModal()"
+        aria-label="Seleccionar código de país"
+      >
+        <span class="country-btn__flag">{{ selectedCountry().flag }}</span>
+        <span class="country-btn__dial">{{ selectedCountry().dialCode }}</span>
+        <ion-icon name="chevron-down-outline"></ion-icon>
+      </button>
+
+      <span class="phone-field__divider" aria-hidden="true"></span>
+
+      <ion-input
+        type="tel"
+        inputmode="tel"
+        autocomplete="tel-national"
+        [disabled]="disabled"
+        [placeholder]="format().placeholder"
+        [value]="formattedNumber()"
+        (ionInput)="onNumberInput($event)"
+        (ionBlur)="onTouched()"
+      ></ion-input>
+    </div>
+  </div>
+</ion-item>
+
+<ion-modal [isOpen]="isCountryModalOpen()" (didDismiss)="closeCountryModal()" class="country-picker-modal">
+  <ng-template>
+    <ion-header class="ion-no-border">
+      <ion-toolbar>
+        <ion-title>Seleccionar país</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="closeCountryModal()" aria-label="Cerrar">
+            <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+      <ion-toolbar>
+        <ion-searchbar
+          placeholder="Buscar país o código..."
+          [value]="countrySearch()"
+          (ionInput)="onCountrySearch($event)"
+          class="country-searchbar"
+        ></ion-searchbar>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="country-list-content">
+      <div class="country-list">
+        <button
+          type="button"
+          class="country-option"
+          *ngFor="let c of filteredCountries()"
+          [class.country-option--active]="c.code === selectedCountry().code"
+          (click)="selectCountry(c)"
+        >
+          <span class="country-option__flag">{{ c.flag }}</span>
+          <span class="country-option__name">{{ c.name }}</span>
+          <span class="country-option__dial">{{ c.dialCode }}</span>
+          <ion-icon
+            *ngIf="c.code === selectedCountry().code"
+            name="checkmark-outline"
+            class="country-option__check"
+          ></ion-icon>
+        </button>
+
+        <p class="country-empty" *ngIf="filteredCountries().length === 0">
+          No se encontraron países.
+        </p>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>

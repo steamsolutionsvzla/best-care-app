@@ -1,35 +1,47 @@
 // src/app/centros/centros.page.ts
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonContent,
-  IonSearchbar,
-  IonIcon,
+  InfiniteScrollCustomEvent,
   IonButton,
-  IonSpinner,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonInfiniteScroll,
+  IonInfiniteScrollContent,
+  IonSearchbar,
   IonSkeletonText,
+  IonSpinner,
+  IonTitle,
+  IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   alertOutline,
-  callOutline,
-  medicalOutline,
   businessOutline,
+  callOutline,
   carSportOutline,
-  medkitOutline,
-  chevronForward,
   locationSharp,
+  medicalOutline,
+  medkitOutline,
   syncOutline,
-  timeOutline,
 } from 'ionicons/icons';
-import { PatientDataService } from '../core/services/patient-data.service';
+import {
+  GeoJSONSource,
+  Map as MaplibreMap,
+  MapLayerMouseEvent,
+  Marker,
+  NavigationControl,
+  Popup,
+} from 'maplibre-gl';
+import type { FeatureCollection, Point } from 'geojson';
 import { SimulatedGeolocationService } from '../core/services/simulated-geolocation.service';
 import { HealthCenter, HealthCenterType } from '../core/models/health-center.model';
-import { distanciaHaversineKm, proyectarEnMapa } from '../core/utils/geo.util';
+import { distanciaHaversineKm } from '../core/utils/geo.util';
+
+const PAGE_SIZE = 30;
+const SOURCE_ID = 'centros-salud';
 
 const TYPE_ICON: Record<HealthCenterType, string> = {
   hospital: 'medical-outline',
@@ -38,9 +50,28 @@ const TYPE_ICON: Record<HealthCenterType, string> = {
   centro_acopio: 'medkit-outline',
 };
 
-interface CentroEnMapa extends HealthCenter {
-  top: number;
-  left: number;
+interface GeoCenterProps {
+  OBJECTID?: number;
+  Name?: string | null;
+  Tipo?: string | null;
+  Estatus?: string | null;
+  ESTADO_1?: string | null;
+  MUNICIPIO_?: string | null;
+  PARROQUIA_?: string | null;
+}
+
+function mapGeoType(tipo?: string | null): HealthCenterType {
+  const t = (tipo ?? '').toLowerCase();
+  if (t.includes('hospital')) return 'hospital';
+  if (t.includes('clínic') || t.includes('clinic') || t.includes('centro')) return 'clinica';
+  if (t.includes('ambulatorio') || t.includes('emergencia') || t.includes('cruz roja') || t.includes('rescate')) {
+    return 'ambulancia';
+  }
+  return 'centro_acopio';
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
 
 @Component({
@@ -58,25 +89,34 @@ interface CentroEnMapa extends HealthCenter {
     IonButton,
     IonSpinner,
     IonSkeletonText,
+    IonInfiniteScroll,
+    IonInfiniteScrollContent,
   ],
   templateUrl: './centros.page.html',
   styleUrls: ['./centros.page.scss'],
 })
-export class CentrosPage implements OnInit {
-  searchTerm = signal('');
-  centers = this.patientData.healthCenters;
+export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChild('mapContainer') mapContainer?: ElementRef<HTMLDivElement>;
 
-  // Estado de la ubicación (simulada): mismos signals que expondría
-  // en el futuro un servicio con @capacitor/geolocation real.
+  private map?: MaplibreMap;
+  private mapLoaded = false;
+  private userMarker?: Marker;
+  private activePopup?: Popup;
+  private geojsonData?: FeatureCollection<Point, GeoCenterProps>;
+
+  searchTerm = signal('');
+  displayLimit = signal(PAGE_SIZE);
+  selectedCenterId = signal<string | null>(null);
+  centers = signal<HealthCenter[]>([]);
+  loadingGeojson = signal(true);
+
   ubicacion = this.geo.ubicacion;
   cargandoUbicacion = this.geo.cargando;
 
-  // Centros con distancia REAL (Haversine) respecto a la posición
-  // simulada del usuario, ya ordenados de más cercano a más lejano.
   centrosConDistancia = computed<HealthCenter[]>(() => {
     const pos = this.ubicacion();
     const lista = this.centers();
-    if (!pos) return lista;
+    if (!pos || !lista.length) return lista;
 
     return lista
       .map((c) => ({
@@ -90,41 +130,23 @@ export class CentrosPage implements OnInit {
     const term = this.searchTerm().trim().toLowerCase();
     const all = this.centrosConDistancia();
     if (!term) return all;
-    return all.filter((c) => c.name.toLowerCase().includes(term));
+    return all.filter(
+      (c) =>
+        c.name.toLowerCase().includes(term) ||
+        (c.address ?? '').toLowerCase().includes(term) ||
+        (c.category ?? '').toLowerCase().includes(term),
+    );
   });
+
+  visibleCenters = computed(() => this.filtered().slice(0, this.displayLimit()));
+  hasMore = computed(() => this.filtered().length > this.displayLimit());
 
   featured = computed(() => {
     if (!this.ubicacion()) return null;
     return this.centrosConDistancia()[0] ?? null;
   });
 
-  // Pines proyectados en el mapa-placeholder según su posición relativa real.
-  mapDots = computed<CentroEnMapa[]>(() => {
-    const pos = this.ubicacion();
-    if (!pos) return [];
-
-    return this.centrosConDistancia()
-      .slice(0, 6)
-      .map((c) => {
-        const { top, left } = proyectarEnMapa(pos, { lat: c.latitude, lng: c.longitude });
-        return { ...c, top, left };
-      });
-  });
-
-  // Cadena de puntos "usuario -> centros cercanos" para trazar la ruta
-  // punteada del mapa simulado (coordenadas en % dentro del viewBox 0-100).
-  mapRoutePoints = computed<string>(() => {
-    const dots = this.mapDots().slice(0, 4);
-    if (!dots.length) return '';
-
-    const puntos = [{ top: 50, left: 50 }, ...dots];
-    return puntos.map((p) => `${p.left},${p.top}`).join(' ');
-  });
-
-  constructor(
-    private patientData: PatientDataService,
-    private geo: SimulatedGeolocationService
-  ) {
+  constructor(private geo: SimulatedGeolocationService) {
     addIcons({
       alertOutline,
       callOutline,
@@ -132,35 +154,247 @@ export class CentrosPage implements OnInit {
       businessOutline,
       carSportOutline,
       medkitOutline,
-      chevronForward,
       locationSharp,
       syncOutline,
-      timeOutline,
+    });
+
+    effect(() => {
+      const pos = this.ubicacion();
+      if (pos) this.updateUserMarker(pos.lng, pos.lat);
     });
   }
 
   ngOnInit(): void {
-    // Si ya tenemos una ubicación de una visita previa a esta pestaña,
-    // no la volvemos a pedir; si no, la "obtenemos" (simulada).
     if (!this.ubicacion()) {
       this.geo.obtenerUbicacion();
     }
+    void this.loadGeojson();
+  }
+
+  ngAfterViewInit(): void {
+    this.initMap();
+  }
+
+  ionViewDidEnter(): void {
+    this.map?.resize();
+  }
+
+  ngOnDestroy(): void {
+    this.activePopup?.remove();
+    this.userMarker?.remove();
+    this.map?.remove();
+  }
+
+  private async loadGeojson(): Promise<void> {
+    try {
+      const res = await fetch('assets/centros_salud.geojson');
+      const data = (await res.json()) as FeatureCollection<Point, GeoCenterProps>;
+      this.geojsonData = data;
+
+      const parsed: HealthCenter[] = [];
+      for (let i = 0; i < data.features.length; i++) {
+        const f = data.features[i];
+        const coords = f.geometry?.coordinates;
+        if (!coords || coords.length < 2) continue;
+        const p = f.properties ?? {};
+        const address = [p.PARROQUIA_, p.MUNICIPIO_, p.ESTADO_1].filter(Boolean).join(', ');
+        parsed.push({
+          id: String(p.OBJECTID ?? i),
+          name: (p.Name || p.Tipo || 'Centro de salud').trim(),
+          type: mapGeoType(p.Tipo),
+          status: 'operativo',
+          longitude: coords[0],
+          latitude: coords[1],
+          address: address || undefined,
+          category: p.Tipo || p.Estatus || undefined,
+        });
+      }
+      this.centers.set(parsed);
+      this.addGeojsonToMap();
+    } catch (err) {
+      console.error('[BestCare][centros] no se pudo cargar centros_salud.geojson', err);
+    } finally {
+      this.loadingGeojson.set(false);
+    }
+  }
+
+  private initMap(): void {
+    const container = this.mapContainer?.nativeElement;
+    if (!container) return;
+
+    const pos = this.ubicacion() ?? { lat: 10.4806, lng: -66.9036 };
+    this.map = new MaplibreMap({
+      container,
+      center: [pos.lng, pos.lat],
+      zoom: 11,
+      attributionControl: false,
+      style: {
+        version: 8,
+        sources: {
+          gmaps: {
+            type: 'raster',
+            tiles: ['https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}'],
+            tileSize: 256,
+            maxzoom: 20,
+          },
+        },
+        layers: [{ id: 'gmaps-base', type: 'raster', source: 'gmaps' }],
+      },
+    });
+
+    this.map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+    this.map.on('load', () => {
+      this.mapLoaded = true;
+      this.addGeojsonToMap();
+      const current = this.ubicacion();
+      if (current) this.updateUserMarker(current.lng, current.lat);
+    });
+  }
+
+  private addGeojsonToMap(): void {
+    const map = this.map;
+    if (!map || !this.mapLoaded || !this.geojsonData || map.getSource(SOURCE_ID)) return;
+
+    map.addSource(SOURCE_ID, {
+      type: 'geojson',
+      data: this.geojsonData,
+      cluster: true,
+      clusterMaxZoom: 13,
+      clusterRadius: 45,
+    });
+
+    map.addLayer({
+      id: 'clusters',
+      type: 'circle',
+      source: SOURCE_ID,
+      filter: ['has', 'point_count'],
+      paint: {
+        'circle-color': '#2d8fff',
+        'circle-radius': ['step', ['get', 'point_count'], 16, 20, 21, 100, 26],
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#ffffff',
+      },
+    });
+
+    map.addLayer({
+      id: 'cluster-count',
+      type: 'symbol',
+      source: SOURCE_ID,
+      filter: ['has', 'point_count'],
+      layout: {
+        'text-field': ['get', 'point_count_abbreviated'],
+        'text-size': 12,
+      },
+      paint: { 'text-color': '#ffffff' },
+    });
+
+    map.addLayer({
+      id: 'unclustered-point',
+      type: 'circle',
+      source: SOURCE_ID,
+      filter: ['!', ['has', 'point_count']],
+      paint: {
+        'circle-color': [
+          'match',
+          ['get', 'Tipo'],
+          'Hospital',
+          '#ff3b30',
+          'Clinica',
+          '#2d8fff',
+          'Centro Clínico',
+          '#2d8fff',
+          'Ambulatorio',
+          '#34c759',
+          '#5856d6',
+        ],
+        'circle-radius': 7,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#ffffff',
+      },
+    });
+
+    map.on('click', 'clusters', async (e: MapLayerMouseEvent) => {
+      const feature = e.features?.[0];
+      if (!feature || feature.geometry.type !== 'Point') return;
+      const clusterId = feature.properties?.['cluster_id'];
+      const source = map.getSource(SOURCE_ID) as GeoJSONSource | undefined;
+      if (!source || clusterId == null) return;
+      const zoom = await source.getClusterExpansionZoom(clusterId);
+      map.easeTo({ center: feature.geometry.coordinates as [number, number], zoom });
+    });
+
+    map.on('click', 'unclustered-point', (e: MapLayerMouseEvent) => {
+      const feature = e.features?.[0];
+      if (!feature || feature.geometry.type !== 'Point') return;
+      const p = (feature.properties ?? {}) as GeoCenterProps;
+      const [lng, lat] = feature.geometry.coordinates;
+      const subtitle = [p.Tipo, p.MUNICIPIO_, p.ESTADO_1].filter(Boolean).join(' · ');
+      if (p.OBJECTID != null) this.selectedCenterId.set(String(p.OBJECTID));
+      this.showPopup(lng, lat, p.Name || p.Tipo || 'Centro de salud', subtitle);
+    });
+
+    for (const layer of ['clusters', 'unclustered-point']) {
+      map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''));
+    }
+  }
+
+  private updateUserMarker(lng: number, lat: number): void {
+    if (!this.map) return;
+    if (!this.userMarker) {
+      const el = document.createElement('div');
+      el.className = 'bc-user-marker';
+      this.userMarker = new Marker({ element: el }).setLngLat([lng, lat]).addTo(this.map);
+      this.map.flyTo({ center: [lng, lat], zoom: 11 });
+    } else {
+      this.userMarker.setLngLat([lng, lat]);
+    }
+  }
+
+  private showPopup(lng: number, lat: number, title: string, subtitle?: string): void {
+    if (!this.map) return;
+    this.activePopup?.remove();
+    const html = `<strong>${escapeHtml(title)}</strong>${subtitle ? `<br><span>${escapeHtml(subtitle)}</span>` : ''}`;
+    this.activePopup = new Popup({ offset: 12, closeButton: false })
+      .setLngLat([lng, lat])
+      .setHTML(html)
+      .addTo(this.map);
+  }
+
+  focusCenter(center: HealthCenter): void {
+    this.selectedCenterId.set(center.id);
+    if (!this.map) return;
+    this.map.flyTo({ center: [center.longitude, center.latitude], zoom: 15 });
+    const subtitle = [center.category, center.address].filter(Boolean).join(' · ');
+    this.showPopup(center.longitude, center.latitude, center.name, subtitle);
   }
 
   actualizarUbicacion(): void {
     if (this.cargandoUbicacion()) return;
-    this.geo.obtenerUbicacion();
+    this.geo.obtenerUbicacion().then((pos) => {
+      this.map?.flyTo({ center: [pos.lng, pos.lat], zoom: 12 });
+    });
   }
 
   iconFor(center: HealthCenter): string {
     return TYPE_ICON[center.type];
   }
 
-  onSearch(ev: any) {
+  onSearch(ev: any): void {
+    this.displayLimit.set(PAGE_SIZE);
     this.searchTerm.set(ev.detail.value ?? '');
   }
 
-  callEmergency() {
+  loadMore(ev: InfiniteScrollCustomEvent): void {
+    this.displayLimit.update((n) => n + PAGE_SIZE);
+    void ev.target.complete();
+  }
+
+  trackById(_index: number, item: HealthCenter): string {
+    return item.id;
+  }
+
+  callEmergency(): void {
     window.open('tel:911', '_system');
   }
 }

@@ -156,8 +156,22 @@
   }
 }
 
-.forgot-text {
+.register-text {
   text-align: center;
+  font-size: 13.5px;
+  color: var(--ion-text-color);
+  margin: 16px 0 4px;
+  padding-top: 15px;
+
+  a {
+    color: var(--ion-color-primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+.forgot-text {
+  text-align: end;
   font-size: 13.5px;
   color: var(--ion-text-color);
   margin: 16px 0 4px;

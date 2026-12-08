@@ -26,8 +26,8 @@
         <span class="field-group__label">Correo electrónico</span>
         <div class="field-group__control">
           <ion-icon name="mail-outline"></ion-icon>
-          <ion-input type="email" inputmode="email" autocomplete="email" placeholder="Correo electrónico" [(ngModel)]="email"
-            name="email"></ion-input>
+          <ion-input type="email" inputmode="email" autocomplete="email" placeholder="Correo electrónico"
+            [(ngModel)]="email" name="email"></ion-input>
         </div>
       </div>
 
@@ -43,6 +43,11 @@
         </div>
       </div>
 
+      <p class="forgot-text">
+        <a routerLink="/auth/recuperar">¿Olvidaste tu contraseña?</a>
+      </p>
+
+
       <ion-text color="danger" *ngIf="errorMessage()">
         <p class="error-text">{{ errorMessage() }}</p>
       </ion-text>
@@ -55,13 +60,12 @@
         </ng-container>
       </ion-button>
 
-      <p class="forgot-text">
-        ¿Olvidaste tu contraseña? <a routerLink="/auth/recuperar">Recuperar</a>
+
+      <p class="register-text">
+        ¿No tienes cuenta?
+        <a routerLink="/auth/register">Crear cuenta</a>
       </p>
 
-      <ion-button expand="block" fill="clear" size="small" routerLink="/auth/register" class="register-link">
-        ¿No tienes cuenta? Crear cuenta
-      </ion-button>
     </form>
   </div>
 

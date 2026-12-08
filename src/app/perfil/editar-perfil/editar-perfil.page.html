@@ -14,16 +14,18 @@
 
   <!-- ===== Foto de perfil ===== -->
   <div class="avatar-picker">
-    <label class="avatar-picker__ring" for="avatar-input">
-      <img *ngIf="avatarUrl; else fallbackAvatar" [src]="avatarUrl" alt="avatar" />
-      <ng-template #fallbackAvatar>
-        <ion-icon name="person-outline"></ion-icon>
-      </ng-template>
-      <span class="avatar-picker__badge">
+    <button type="button" class="avatar-picker__btn" (click)="pickAvatar()" aria-label="Cambiar foto de perfil">
+      <span class="avatar-picker__ring">
+        <img *ngIf="avatarUrl(); else fallbackAvatar" [src]="avatarUrl()" alt="avatar" />
+        <ng-template #fallbackAvatar>
+          <ion-icon name="person-outline"></ion-icon>
+        </ng-template>
+      </span>
+      <span class="avatar-picker__badge" aria-hidden="true">
         <ion-icon name="camera-outline"></ion-icon>
       </span>
-    </label>
-    <input id="avatar-input" type="file" accept="image/*" hidden (change)="onAvatarSelected($event)" />
+    </button>
+    <input #webFileInput type="file" accept="image/*" hidden (change)="onWebFileSelected($event)" />
     <p class="avatar-picker__hint">Toca la foto para cambiarla</p>
   </div>
 
@@ -46,10 +48,7 @@
         inputmode="email" [(ngModel)]="email"></ion-input>
     </ion-item>
 
-    <ion-item class="bc-input" lines="none">
-      <ion-icon name="call-outline" slot="start"></ion-icon>
-      <ion-input label="Teléfono" labelPlacement="floating" type="tel" [(ngModel)]="phone"></ion-input>
-    </ion-item>
+    <app-phone-input label="Teléfono" [(ngModel)]="phone" (validChange)="phoneValid = $event"></app-phone-input>
 
     <app-date-picker label="Fecha de nacimiento" placeholder="Seleccionar fecha" icon="calendar-outline"
       [(ngModel)]="birthDate"></app-date-picker>
@@ -99,13 +98,8 @@
 
     <ion-item class="bc-input" lines="none">
       <ion-icon name="swap-vertical-outline" slot="start"></ion-icon>
-      <ion-input label="Altura (Metros)" labelPlacement="floating" type="text" inputmode="decimal" placeholder="1.75"
+      <ion-input label="Altura (cm)" labelPlacement="floating" type="text" inputmode="numeric" placeholder="175"
         [(ngModel)]="height"></ion-input>
-    </ion-item>
-
-    <ion-item class="bc-input" lines="none">
-      <ion-icon name="heart-outline" slot="start"></ion-icon>
-      <ion-toggle justify="space-between" [(ngModel)]="isOrganDonor">Donante de órganos</ion-toggle>
     </ion-item>
   </div>
 

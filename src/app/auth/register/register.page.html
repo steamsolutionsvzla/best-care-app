@@ -54,9 +54,12 @@
         <span *ngIf="!submitting()">Registrarse</span>
       </ion-button>
 
-      <ion-button expand="block" fill="clear" size="small" routerLink="/auth/login" class="register-link">
-        Ya tengo cuenta
-      </ion-button>
+
+
+      <p class="back-text">
+        ¿Ya tienes cuenta?
+        <a routerLink="/auth/login">Iniciar sesión</a>
+      </p>
     </div>
   </div>
 

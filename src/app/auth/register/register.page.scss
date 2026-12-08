@@ -134,3 +134,17 @@
   color: var(--ion-color-medium);
   margin-top: 16px;
 }
+
+
+.back-text {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--ion-text-color);
+  margin: 16px 0 4px;
+
+  a {
+    color: var(--ion-color-primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+}

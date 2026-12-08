@@ -12,9 +12,17 @@
   text-align: center;
   padding: 12px 0 8px;
 
-  &__ring {
+  &__btn {
     position: relative;
     display: inline-flex;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  &__ring {
+    display: flex;
     width: 96px;
     height: 96px;
     border-radius: 50%;
@@ -23,7 +31,6 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    cursor: pointer;
 
     img {
       width: 100%;

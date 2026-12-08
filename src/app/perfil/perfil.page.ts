@@ -1,5 +1,5 @@
 // src/app/perfil/perfil.page.ts
-import { Component, computed } from '@angular/core';
+import { Component, Type, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Browser } from '@capacitor/browser';
 import {
@@ -32,6 +32,7 @@ import { CambiarContrasenaPage } from './cambiar-contrasena/cambiar-contrasena.p
 })
 export class PerfilPage {
   profile = this.patientData.profile;
+  private isOpeningModal = false;
 
   fullName = computed(() => `${this.profile().firstName} ${this.profile().lastName}`);
 
@@ -52,20 +53,27 @@ export class PerfilPage {
     });
   }
 
-  async goToEditProfile() {
-    const modal = await this.modalController.create({
-      component: EditarPerfilPage,
-      cssClass: 'bc-fullscreen-modal',
-    });
-    await modal.present();
+  private async openModal(component: Type<unknown>) {
+    if (this.isOpeningModal) return;
+    this.isOpeningModal = true;
+    try {
+      if (await this.modalController.getTop()) return;
+      const modal = await this.modalController.create({
+        component,
+        cssClass: 'bc-fullscreen-modal',
+      });
+      await modal.present();
+    } finally {
+      this.isOpeningModal = false;
+    }
   }
 
-  async goToChangePassword() {
-    const modal = await this.modalController.create({
-      component: CambiarContrasenaPage,
-      cssClass: 'bc-fullscreen-modal',
-    });
-    await modal.present();
+  goToEditProfile() {
+    return this.openModal(EditarPerfilPage);
+  }
+
+  goToChangePassword() {
+    return this.openModal(CambiarContrasenaPage);
   }
 
   async goToTerms() {

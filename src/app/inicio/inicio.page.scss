@@ -196,7 +196,7 @@
     border-radius: 4px;
   }
 
-  > ion-icon {
+  >ion-icon {
     font-size: 26px;
     color: var(--ion-color-primary);
   }
@@ -410,12 +410,41 @@
   justify-content: center;
   flex-shrink: 0;
 
-  ion-icon { font-size: 19px; }
+  ion-icon {
+    font-size: 19px;
+  }
 
-  &.danger { background: var(--bc-danger-bg); ion-icon { color: var(--ion-color-danger); } }
-  &.success { background: rgba(45, 211, 111, 0.12); ion-icon { color: var(--ion-color-success); } }
-  &.primary { background: rgba(45, 143, 255, 0.12); ion-icon { color: var(--ion-color-primary); } }
-  &.info { background: rgba(var(--ion-color-tertiary-rgb), 0.12); ion-icon { color: var(--ion-color-tertiary); } }
+  &.danger {
+    background: var(--bc-danger-bg);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.success {
+    background: rgba(45, 211, 111, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-success);
+    }
+  }
+
+  &.primary {
+    background: rgba(45, 143, 255, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
+
+  &.info {
+    background: rgba(var(--ion-color-tertiary-rgb), 0.12);
+
+    ion-icon {
+      color: var(--ion-color-tertiary);
+    }
+  }
 }
 
 .bc-select-body {
@@ -457,7 +486,7 @@
   background: var(--bc-surface-1);
   border-radius: var(--bc-radius-md);
   padding: 12px 14px;
-  box-shadow: var(--bc-shadow-card);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 .list-item-icon {
@@ -469,12 +498,41 @@
   justify-content: center;
   flex-shrink: 0;
 
-  ion-icon { font-size: 17px; }
+  ion-icon {
+    font-size: 17px;
+  }
 
-  &.danger { background: var(--bc-danger-bg); ion-icon { color: var(--ion-color-danger); } }
-  &.success { background: rgba(45, 211, 111, 0.12); ion-icon { color: var(--ion-color-success); } }
-  &.primary { background: rgba(45, 143, 255, 0.12); ion-icon { color: var(--ion-color-primary); } }
-  &.info { background: rgba(var(--ion-color-tertiary-rgb), 0.12); ion-icon { color: var(--ion-color-tertiary); } }
+  &.danger {
+    background: var(--bc-danger-bg);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.success {
+    background: rgba(45, 211, 111, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-success);
+    }
+  }
+
+  &.primary {
+    background: rgba(45, 143, 255, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
+
+  &.info {
+    background: rgba(var(--ion-color-tertiary-rgb), 0.12);
+
+    ion-icon {
+      color: var(--ion-color-tertiary);
+    }
+  }
 }
 
 .list-item-body {
@@ -493,8 +551,13 @@
     margin-top: 2px;
   }
 
-  .danger-text { color: var(--ion-color-danger); }
-  .muted-text { color: var(--ion-color-medium); }
+  .danger-text {
+    color: var(--ion-color-danger);
+  }
+
+  .muted-text {
+    color: var(--ion-color-medium);
+  }
 }
 
 .badge-btn {
@@ -753,7 +816,7 @@
   font-size: 14px;
   font-weight: 700;
   padding: 13px;
-  margin-top: 4px;
+  margin-top: 20px;
 
   ion-icon {
     font-size: 18px;

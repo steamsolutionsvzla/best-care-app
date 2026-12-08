@@ -57,8 +57,11 @@ export class DatePickerComponent implements ControlValueAccessor {
   get displayValue(): string {
     const val = this.currentValue;
     if (!val) return '';
-    if (this.presentation === 'date' && typeof val === 'string' && val.includes('T')) {
-      return val.split('T')[0];
+    if (this.presentation === 'date' && typeof val === 'string') {
+      const datePart = val.includes('T') ? val.split('T')[0] : val;
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+      if (match) return `${match[3]}-${match[2]}-${match[1]}`;
+      return datePart;
     }
     return val;
   }
