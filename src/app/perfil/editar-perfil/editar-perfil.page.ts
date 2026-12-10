@@ -94,6 +94,8 @@ export class EditarPerfilPage {
   /** Cédula/tipo con que se abrió la pantalla; sirve para saber si cambió. */
   private originalDocumentId = '';
   private originalDocumentType: DocumentType = 'V';
+  isEmailLocked = false;
+  isDocumentLocked = false;
 
   // Datos médicos (MedicalRecord)
   bloodType: BloodType = 'O+';
@@ -151,6 +153,8 @@ export class EditarPerfilPage {
 
     this.originalDocumentId = this.documentId;
     this.originalDocumentType = this.documentType;
+    this.isEmailLocked = Boolean(this.originalEmail.trim());
+    this.isDocumentLocked = Boolean(this.originalDocumentId.trim());
 
     this.bloodType = medicalRecord.bloodType;
     this.weight = medicalRecord.weightKg != null ? String(medicalRecord.weightKg) : '';

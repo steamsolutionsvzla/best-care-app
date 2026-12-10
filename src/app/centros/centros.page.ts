@@ -10,6 +10,8 @@ import {
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
+  IonModal,
+  IonRange,
   IonSearchbar,
   IonSkeletonText,
   IonSpinner,
@@ -22,9 +24,11 @@ import {
   businessOutline,
   callOutline,
   carSportOutline,
+  closeOutline,
   locationSharp,
   medicalOutline,
   medkitOutline,
+  optionsOutline,
   syncOutline,
 } from 'ionicons/icons';
 import {
@@ -36,9 +40,11 @@ import {
   Popup,
 } from 'maplibre-gl';
 import type { FeatureCollection, Point } from 'geojson';
-import { SimulatedGeolocationService } from '../core/services/simulated-geolocation.service';
+import { Geolocation } from '@capacitor/geolocation';
 import { HealthCenter, HealthCenterType } from '../core/models/health-center.model';
-import { distanciaHaversineKm } from '../core/utils/geo.util';
+import { Coordenadas, distanciaHaversineKm } from '../core/utils/geo.util';
+
+const DEFAULT_COORDS: Coordenadas = { lat: 10.4806, lng: -66.9036 };
 
 const PAGE_SIZE = 30;
 const SOURCE_ID = 'centros-salud';
@@ -91,6 +97,8 @@ function escapeHtml(text: string): string {
     IonSkeletonText,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
+    IonModal,
+    IonRange,
   ],
   templateUrl: './centros.page.html',
   styleUrls: ['./centros.page.scss'],
@@ -105,24 +113,28 @@ export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
   private geojsonData?: FeatureCollection<Point, GeoCenterProps>;
 
   searchTerm = signal('');
+  radiusKm = signal(10);
+  isFilterOpen = signal(false);
   displayLimit = signal(PAGE_SIZE);
   selectedCenterId = signal<string | null>(null);
   centers = signal<HealthCenter[]>([]);
   loadingGeojson = signal(true);
 
-  ubicacion = this.geo.ubicacion;
-  cargandoUbicacion = this.geo.cargando;
+  ubicacion = signal<Coordenadas | null>(null);
+  cargandoUbicacion = signal(false);
 
   centrosConDistancia = computed<HealthCenter[]>(() => {
     const pos = this.ubicacion();
     const lista = this.centers();
-    if (!pos || !lista.length) return lista;
+    const maxKm = this.radiusKm();
+    if (!pos || !lista.length) return [];
 
     return lista
       .map((c) => ({
         ...c,
         distanceKm: distanciaHaversineKm(pos, { lat: c.latitude, lng: c.longitude }),
       }))
+      .filter((c) => (c.distanceKm ?? Infinity) <= maxKm)
       .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
   });
 
@@ -146,15 +158,17 @@ export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
     return this.centrosConDistancia()[0] ?? null;
   });
 
-  constructor(private geo: SimulatedGeolocationService) {
+  constructor() {
     addIcons({
       alertOutline,
       callOutline,
       medicalOutline,
       businessOutline,
       carSportOutline,
+      closeOutline,
       medkitOutline,
       locationSharp,
+      optionsOutline,
       syncOutline,
     });
 
@@ -166,7 +180,7 @@ export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     if (!this.ubicacion()) {
-      this.geo.obtenerUbicacion();
+      void this.obtenerUbicacion();
     }
     void this.loadGeojson();
   }
@@ -369,11 +383,44 @@ export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
     this.showPopup(center.longitude, center.latitude, center.name, subtitle);
   }
 
+  private async obtenerUbicacion(): Promise<Coordenadas> {
+    this.cargandoUbicacion.set(true);
+    try {
+      const pos = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10000 });
+      const coords: Coordenadas = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      this.ubicacion.set(coords);
+      return coords;
+    } catch (err) {
+      console.warn('[BestCare][centros] GPS no disponible, usando ubicación por defecto', err);
+      const fallback = this.ubicacion() ?? DEFAULT_COORDS;
+      this.ubicacion.set(fallback);
+      return fallback;
+    } finally {
+      this.cargandoUbicacion.set(false);
+    }
+  }
+
   actualizarUbicacion(): void {
     if (this.cargandoUbicacion()) return;
-    this.geo.obtenerUbicacion().then((pos) => {
+    void this.obtenerUbicacion().then((pos) => {
       this.map?.flyTo({ center: [pos.lng, pos.lat], zoom: 12 });
     });
+  }
+
+  onRadiusChange(ev: CustomEvent): void {
+    const val = Number(ev.detail?.value);
+    if (Number.isFinite(val)) {
+      this.displayLimit.set(PAGE_SIZE);
+      this.radiusKm.set(val);
+    }
+  }
+
+  openFilterModal(): void {
+    this.isFilterOpen.set(true);
+  }
+
+  closeFilterModal(): void {
+    this.isFilterOpen.set(false);
   }
 
   iconFor(center: HealthCenter): string {

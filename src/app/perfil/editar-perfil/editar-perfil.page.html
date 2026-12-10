@@ -45,7 +45,7 @@
     <ion-item class="bc-input" lines="none">
       <ion-icon name="mail-outline" slot="start"></ion-icon>
       <ion-input label="Correo electrónico" labelPlacement="floating" type="email" autocomplete="email"
-        inputmode="email" [(ngModel)]="email"></ion-input>
+        inputmode="email" [(ngModel)]="email" [disabled]="isEmailLocked"></ion-input>
     </ion-item>
 
     <app-phone-input label="Teléfono" [(ngModel)]="phone" (validChange)="phoneValid = $event"></app-phone-input>
@@ -66,7 +66,7 @@
     <ion-item class="bc-input" lines="none">
       <ion-icon name="id-card-outline" slot="start"></ion-icon>
       <ion-select label="Tipo de documento" labelPlacement="floating" interface="popover"
-        [interfaceOptions]="selectPopoverOptions" [(ngModel)]="documentType">
+        [interfaceOptions]="selectPopoverOptions" [(ngModel)]="documentType" [disabled]="isDocumentLocked">
         <ion-select-option value="V">V (Venezolano)</ion-select-option>
         <ion-select-option value="E">E (Extranjero)</ion-select-option>
         <ion-select-option value="P">P (Pasaporte)</ion-select-option>
@@ -75,7 +75,8 @@
 
     <ion-item class="bc-input" lines="none">
       <ion-icon name="id-card-outline" slot="start"></ion-icon>
-      <ion-input label="Número de documento" labelPlacement="floating" type="text" [(ngModel)]="documentId"></ion-input>
+      <ion-input label="Número de documento" labelPlacement="floating" type="number" [(ngModel)]="documentId"
+        [disabled]="isDocumentLocked"></ion-input>
     </ion-item>
   </div>
 

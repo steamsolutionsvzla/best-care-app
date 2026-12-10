@@ -1,4 +1,4 @@
-package io.ionic.starter;
+package com.bclinic.pacientes;
 
 import com.getcapacitor.BridgeActivity;
 

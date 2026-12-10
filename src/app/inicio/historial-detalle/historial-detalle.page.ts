@@ -45,14 +45,30 @@ import {
 
 export type HistorialSegment = 'alergias' | 'medicamentos' | 'diagnosticos' | 'contactos';
 
-const SEGMENT_META: Record<HistorialSegment, { title: string; addLabel: string; emptyText: string }> = {
-  alergias: { title: 'Alergias', addLabel: 'Agregar alergia', emptyText: 'Sin alergias registradas.' },
-  medicamentos: { title: 'Medicamentos', addLabel: 'Agregar medicamento', emptyText: 'Sin medicamentos registrados.' },
-  diagnosticos: { title: 'Diagnósticos', addLabel: 'Agregar diagnóstico', emptyText: 'Sin diagnósticos registrados.' },
+const SEGMENT_META: Record<HistorialSegment, { title: string; addLabel: string; emptyText: string; icon: string }> = {
+  alergias: {
+    title: 'Alergias',
+    addLabel: 'Agregar alergia',
+    emptyText: 'Sin alergias\nregistradas',
+    icon: 'alert-circle-outline',
+  },
+  medicamentos: {
+    title: 'Medicamentos',
+    addLabel: 'Agregar medicamento',
+    emptyText: 'Sin medicamentos\nregistrados',
+    icon: 'medical-outline',
+  },
+  diagnosticos: {
+    title: 'Diagnósticos',
+    addLabel: 'Agregar diagnóstico',
+    emptyText: 'Sin diagnósticos\nregistrados',
+    icon: 'document-text-outline',
+  },
   contactos: {
     title: 'Contactos de emergencia',
     addLabel: 'Agregar contacto de emergencia',
-    emptyText: 'Sin contactos de emergencia registrados.',
+    emptyText: 'Sin contactos\nregistrados',
+    icon: 'call-outline',
   },
 };
 
@@ -81,6 +97,15 @@ export class HistorialDetallePage {
   segment = signal<HistorialSegment>('alergias');
   meta = computed(() => SEGMENT_META[this.segment()]);
   record = this.patientData.medicalRecord;
+  hasItems = computed(() => {
+    const r = this.record();
+    switch (this.segment()) {
+      case 'alergias': return r.allergies.length > 0;
+      case 'medicamentos': return r.currentMedications.length > 0;
+      case 'diagnosticos': return r.diagnoses.length > 0;
+      case 'contactos': return r.emergencyContacts.length > 0;
+    }
+  });
 
   isFormOpen = signal(false);
   formError = signal('');

@@ -3,8 +3,8 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   // TODO: reemplazar por el appId real antes de publicar en stores
   // (ej. 'mx.bestcare.app'). 'io.ionic.starter' es solo el valor por defecto.
-  appId: 'io.ionic.starter',
-  appName: 'best-care',
+  appId: 'com.bclinic.pacientes',
+  appName: 'Best Clinic Pacientes',
   webDir: 'www',
   server: {
     // Fuerza esquema https dentro del WebView en Android (requerido por

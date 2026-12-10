@@ -17,11 +17,10 @@ import { medicalOutline } from 'ionicons/icons';
   template: `
     <div class="splash" [class.splash--hide]="hide">
       <div class="splash__mark">
-        <div class="splash__ring"></div>
-        <ion-icon name="medical-outline"></ion-icon>
+         <img width="350" src="assets/imgs/logo_white.webp" alt="Logo">
       </div>
-      <h1 class="splash__title">BEST CARE</h1>
-      <p class="splash__subtitle">Sistema de Salud Digital</p>
+     
+      <p class="splash__subtitle">Tu información médica un clic más cerca</p>
       <div class="splash__spinner"><span></span><span></span><span></span></div>
     </div>
   `,

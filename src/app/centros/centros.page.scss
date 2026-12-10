@@ -37,12 +37,37 @@ ion-toolbar {
   to { transform: rotate(360deg); }
 }
 
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
 .bc-searchbar {
+  flex: 1;
+  min-width: 0;
   --background: var(--bc-surface-1);
   --border-radius: var(--bc-radius-md);
   --box-shadow: none;
   --placeholder-color: var(--ion-color-medium);
-  padding: 0 0 12px;
+  padding: 0;
+}
+
+.filter-btn {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface-1);
+  color: var(--ion-color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  ion-icon { font-size: 20px; }
 }
 
 /* ===== Banner de emergencias ===== */
@@ -237,6 +262,70 @@ ion-toolbar {
 
 .section-label {
   margin-bottom: 0;
+}
+
+.filter-modal {
+  &::part(content) {
+    border-radius: var(--bc-radius-lg) var(--bc-radius-lg) 0 0;
+  }
+
+  &__content {
+    --background: var(--bc-surface-1);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+
+    h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ion-text-color);
+    }
+  }
+
+  &__close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: var(--bc-surface-2);
+    color: var(--ion-color-medium);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    ion-icon { font-size: 18px; }
+  }
+}
+
+.radius-filter {
+  margin-bottom: 14px;
+  padding: 6px 10px 2px;
+  background: var(--bc-surface-2);
+  border-radius: var(--bc-radius-md);
+
+  &__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ion-color-medium);
+
+    strong {
+      color: var(--ion-color-primary);
+      font-weight: 700;
+    }
+  }
+
+  ion-range {
+    --bar-height: 4px;
+    --knob-size: 18px;
+    padding: 4px 0 6px;
+  }
 }
 
 /* ===== Lista de centros ===== */

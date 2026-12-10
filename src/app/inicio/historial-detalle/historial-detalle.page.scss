@@ -39,12 +39,41 @@
   justify-content: center;
   flex-shrink: 0;
 
-  ion-icon { font-size: 17px; }
+  ion-icon {
+    font-size: 17px;
+  }
 
-  &.danger { background: var(--bc-danger-bg); ion-icon { color: var(--ion-color-danger); } }
-  &.success { background: rgba(45, 211, 111, 0.12); ion-icon { color: var(--ion-color-success); } }
-  &.primary { background: rgba(45, 143, 255, 0.12); ion-icon { color: var(--ion-color-primary); } }
-  &.info { background: rgba(var(--ion-color-tertiary-rgb), 0.12); ion-icon { color: var(--ion-color-tertiary); } }
+  &.danger {
+    background: var(--bc-danger-bg);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.success {
+    background: rgba(45, 211, 111, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-success);
+    }
+  }
+
+  &.primary {
+    background: rgba(45, 143, 255, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
+
+  &.info {
+    background: rgba(var(--ion-color-tertiary-rgb), 0.12);
+
+    ion-icon {
+      color: var(--ion-color-tertiary);
+    }
+  }
 }
 
 .list-item-body {
@@ -63,8 +92,13 @@
     margin-top: 2px;
   }
 
-  .danger-text { color: var(--ion-color-danger); }
-  .muted-text { color: var(--ion-color-medium); }
+  .danger-text {
+    color: var(--ion-color-danger);
+  }
+
+  .muted-text {
+    color: var(--ion-color-medium);
+  }
 }
 
 .badge-status {
@@ -78,8 +112,8 @@
   flex-shrink: 0;
 
   &--activo {
-    color: var(--ion-color-danger);
-    background: var(--bc-danger-bg);
+    color: var(--ion-color-success);
+    background: rgb(223, 255, 223);
   }
 }
 
@@ -95,7 +129,9 @@
   align-items: center;
   justify-content: center;
 
-  ion-icon { font-size: 16px; }
+  ion-icon {
+    font-size: 16px;
+  }
 }
 
 .empty-state {
@@ -120,7 +156,9 @@
   padding: 13px;
   margin-top: 4px;
 
-  ion-icon { font-size: 18px; }
+  ion-icon {
+    font-size: 18px;
+  }
 }
 
 .bc-add-modal {
@@ -175,7 +213,9 @@
   justify-content: center;
   margin-top: 2px;
 
-  ion-icon { font-size: 19px; }
+  ion-icon {
+    font-size: 19px;
+  }
 }
 
 .bc-field {
@@ -216,7 +256,9 @@
     color: var(--ion-text-color);
     font-family: inherit;
 
-    &::placeholder { color: var(--ion-color-medium); }
+    &::placeholder {
+      color: var(--ion-color-medium);
+    }
   }
 }
 
@@ -233,7 +275,9 @@
   resize: none;
   box-sizing: border-box;
 
-  &::placeholder { color: var(--ion-color-medium); }
+  &::placeholder {
+    color: var(--ion-color-medium);
+  }
 }
 
 .bc-seg-tabs {
@@ -277,7 +321,9 @@
   margin-top: 8px;
   box-shadow: var(--bc-shadow-btn);
 
-  ion-icon { font-size: 19px; }
+  ion-icon {
+    font-size: 19px;
+  }
 }
 
 .modal-error {
