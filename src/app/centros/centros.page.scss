@@ -20,21 +20,32 @@ ion-toolbar {
   -webkit-tap-highlight-color: transparent;
   transition: background 0.2s ease, opacity 0.2s ease;
 
-  ion-icon { font-size: 13px; }
+  ion-icon {
+    font-size: 13px;
+  }
 
-  &:active { opacity: 0.7; }
+  &:active {
+    opacity: 0.7;
+  }
 
   &--loading {
     background: rgba(142, 142, 147, 0.18);
     color: var(--ion-color-medium);
 
-    ion-icon { animation: bc-spin 0.9s linear infinite; }
+    ion-icon {
+      animation: bc-spin 0.9s linear infinite;
+    }
   }
 }
 
 @keyframes bc-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .search-row {
@@ -44,14 +55,67 @@ ion-toolbar {
   padding-bottom: 12px;
 }
 
+.search-trigger {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: none;
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface-1);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--ion-text-color);
+  cursor: pointer;
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 18px;
+    color: var(--ion-color-medium);
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__placeholder {
+    color: var(--ion-color-medium);
+  }
+}
+
 .bc-searchbar {
   flex: 1;
   min-width: 0;
-  --background: var(--bc-surface-1);
+  --background: var(--bc-surface-2);
   --border-radius: var(--bc-radius-md);
   --box-shadow: none;
   --placeholder-color: var(--ion-color-medium);
   padding: 0;
+}
+
+.search-modal {
+  &::part(content) {
+    border-radius: var(--bc-radius-lg) var(--bc-radius-lg) 0 0;
+  }
+
+  &__toolbar {
+    --background: var(--bc-surface-1);
+    --padding-start: 12px;
+    --padding-end: 6px;
+    padding-top: 8px;
+  }
+
+  &__content {
+    --background: var(--bc-surface-1);
+  }
 }
 
 .filter-btn {
@@ -67,7 +131,9 @@ ion-toolbar {
   justify-content: center;
   cursor: pointer;
 
-  ion-icon { font-size: 20px; }
+  ion-icon {
+    font-size: 20px;
+  }
 }
 
 /* ===== Banner de emergencias ===== */
@@ -118,12 +184,12 @@ ion-toolbar {
 /* ===== Mapa MapLibre ===== */
 .map-card {
   position: relative;
-  margin-bottom: 34px; // deja espacio para que el chip/handle "flote" sobre la lista
+  margin-bottom: 10px; // deja espacio para que el chip/handle "flote" sobre la lista
 }
 
 .map-surface {
   position: relative;
-  height: 250px;
+  height: 260px;
   border-radius: var(--bc-radius-lg);
   overflow: hidden;
   background: #e7ece7;
@@ -139,17 +205,77 @@ ion-toolbar {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 6px rgba(45, 143, 255, 0.22);
 }
 
+:host ::ng-deep .bc-map-marker {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 15px;
+    pointer-events: none;
+  }
+
+  &--hospital {
+    background: #ff3b30;
+  }
+
+  &--clinica {
+    background: #2d8fff;
+  }
+
+  &--ambulancia {
+    background: #ff9500;
+  }
+
+  &--centro_acopio {
+    background: #34c759;
+  }
+
+  &.is-selected {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 4px rgba(45, 143, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.35);
+    z-index: 3;
+  }
+}
+
 :host ::ng-deep .maplibregl-popup-content {
-  border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 12px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12.5px;
   line-height: 1.35;
   color: #0f172a;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
 
-  span {
+  p {
+    margin: 3px 0 8px;
     color: #64748b;
     font-size: 11px;
   }
+}
+
+:host ::ng-deep .bc-popup__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ion-color-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 /* ===== Estado "cargando" sobre el mapa ===== */
@@ -201,12 +327,42 @@ ion-toolbar {
   flex-shrink: 0;
   background: var(--bc-surface-2);
 
-  ion-icon { font-size: 15px; color: var(--ion-color-medium); }
+  ion-icon {
+    font-size: 15px;
+    color: var(--ion-color-medium);
+  }
 
-  &.hospital { background: rgba(255, 59, 48, 0.12); ion-icon { color: var(--ion-color-danger); } }
-  &.clinica { background: rgba(45, 143, 255, 0.12); ion-icon { color: var(--ion-color-primary); } }
-  &.ambulancia { background: rgba(255, 59, 48, 0.12); ion-icon { color: var(--ion-color-danger); } }
-  &.centro_acopio { background: rgba(52, 199, 89, 0.12); ion-icon { color: var(--ion-color-success); } }
+  &.hospital {
+    background: rgba(255, 59, 48, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.clinica {
+    background: rgba(45, 143, 255, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
+
+  &.ambulancia {
+    background: rgba(255, 59, 48, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.centro_acopio {
+    background: rgba(52, 199, 89, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-success);
+    }
+  }
 }
 
 .map-chip__body {
@@ -298,7 +454,9 @@ ion-toolbar {
     align-items: center;
     justify-content: center;
 
-    ion-icon { font-size: 18px; }
+    ion-icon {
+      font-size: 18px;
+    }
   }
 }
 
@@ -354,7 +512,9 @@ ion-toolbar {
       color: rgba(255, 255, 255, 0.85);
     }
 
-    .dot-sep { color: rgba(255, 255, 255, 0.6); }
+    .dot-sep {
+      color: rgba(255, 255, 255, 0.6);
+    }
   }
 }
 
@@ -368,17 +528,50 @@ ion-toolbar {
   flex-shrink: 0;
   background: var(--bc-surface-3);
 
-  ion-icon { font-size: 18px; color: var(--ion-color-medium); }
+  ion-icon {
+    font-size: 18px;
+    color: var(--ion-color-medium);
+  }
 
-  &.hospital { background: rgba(255, 59, 48, 0.12); ion-icon { color: var(--ion-color-danger); } }
-  &.clinica { background: rgba(45, 143, 255, 0.12); ion-icon { color: var(--ion-color-primary); } }
-  &.ambulancia { background: rgba(255, 59, 48, 0.12); ion-icon { color: var(--ion-color-danger); } }
-  &.centro_acopio { background: rgba(52, 199, 89, 0.12); ion-icon { color: var(--ion-color-success); } }
+  &.hospital {
+    background: rgba(255, 59, 48, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.clinica {
+    background: rgba(45, 143, 255, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
+
+  &.ambulancia {
+    background: rgba(255, 59, 48, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.centro_acopio {
+    background: rgba(52, 199, 89, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-success);
+    }
+  }
 }
 
 .center-item--near .center-item__icon {
   background: rgba(255, 255, 255, 0.2);
-  ion-icon { color: #fff; }
+
+  ion-icon {
+    color: #fff;
+  }
 }
 
 .center-item__body {
@@ -407,7 +600,9 @@ ion-toolbar {
   overflow: hidden;
   text-overflow: ellipsis;
 
-  ion-icon { font-size: 12px; }
+  ion-icon {
+    font-size: 12px;
+  }
 
   .dot-sep {
     margin: 0 2px;
@@ -428,6 +623,7 @@ ion-toolbar {
 
   .center-item__icon {
     padding: 10px;
+
     ion-skeleton-text {
       --background: rgba(45, 143, 255, 0.12);
       width: 100%;

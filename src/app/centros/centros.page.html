@@ -1,37 +1,14 @@
 <!-- src/app/centros/centros.page.html -->
-<ion-header class="ion-no-border">
+<ion-header mode="md" class="ion-no-border">
   <ion-toolbar>
     <ion-title>Centros de Salud</ion-title>
 
-  </ion-toolbar>
-</ion-header>
-
-<ion-content class="ion-padding">
-
-  <div class="search-row">
-    <ion-searchbar placeholder="Buscar por nombre, tipo o estado..." (ionInput)="onSearch($event)" class="bc-searchbar"
-      [showClearButton]="'focus'"></ion-searchbar>
-    <button type="button" class="filter-btn" (click)="openFilterModal()" aria-label="Filtrar por distancia">
-      <ion-icon name="options-outline"></ion-icon>
-    </button>
-  </div>
-
-  <!-- ===== Banner de emergencias ===== -->
-  <div class="emergency-banner">
-    <div class="emergency-icon">
-      <ion-icon name="alert-outline"></ion-icon>
-    </div>
-    <div class="emergency-text">
-      <strong>Emergencias: 911</strong>
-      <span>Cruz Roja · Protección Civil</span>
-    </div>
-    <ion-button size="small" color="danger" (click)="callEmergency()">
+    <ion-button style="--box-shadow: none; margin-right: 10px;" slot="end" size="small" color="danger"
+      (click)="callEmergency()">
       <ion-icon name="call-outline" slot="start"></ion-icon>
-      Llamar
+      Llamar 911
     </ion-button>
-  </div>
-
-  <!-- ===== Mapa MapLibre con marcadores de centros_salud.geojson ===== -->
+  </ion-toolbar>
   <div class="map-card">
     <div #mapContainer class="map-surface"></div>
 
@@ -41,7 +18,7 @@
     </div>
 
     <!-- Chip flotante con el centro más cercano -->
-    <div class="map-chip" *ngIf="featured() as f" (click)="focusCenter(f)" role="button" tabindex="0">
+    <!-- <div class="map-chip" *ngIf="featured() as f" (click)="focusCenter(f)" role="button" tabindex="0">
       <div class="map-chip__icon" [ngClass]="f.type">
         <ion-icon [name]="iconFor(f)"></ion-icon>
       </div>
@@ -49,12 +26,30 @@
         <span>Más cercano</span>
         <strong>{{ f.name }} · {{ f.distanceKm }} km</strong>
       </div>
-    </div>
+    </div> -->
+  </div>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <!-- ===== Mapa MapLibre con marcadores de centros_salud.geojson ===== -->
+
+
+  <div class="search-row">
+    <button type="button" class="search-trigger" (click)="openSearchModal()" aria-label="Buscar centros">
+      <ion-icon name="search-outline"></ion-icon>
+      <span [class.search-trigger__placeholder]="!searchTerm()">
+        {{ searchTerm() || 'Buscar por nombre, tipo o estado...' }}
+      </span>
+    </button>
+    <button type="button" class="filter-btn" (click)="openFilterModal()" aria-label="Filtrar por distancia">
+      <ion-icon name="options-outline"></ion-icon>
+    </button>
   </div>
 
   <!-- ===== Listado optimizado (paginado con infinite scroll) ===== -->
   <div class="nearby-sheet">
-    <div class="nearby-sheet__handle"></div>
+
     <div class="nearby-sheet__head">
       <div class="bc-eyebrow section-label">Centros cercanos</div>
       <span class="nearby-sheet__count" *ngIf="!loadingGeojson()">{{ filtered().length }} resultados</span>
@@ -79,7 +74,7 @@
               </ng-container>
             </span>
           </div>
-          <span class="bc-pill bc-pill--primary" *ngIf="c.category">{{ c.category }}</span>
+
         </div>
 
         <div class="empty-state" *ngIf="filtered().length === 0">
@@ -123,17 +118,57 @@
             <span>Radio de búsqueda</span>
             <strong>{{ radiusKm() }} km</strong>
           </div>
-          <ion-range
-            [min]="1"
-            [max]="80"
-            [step]="1"
-            [value]="radiusKm()"
-            (ionInput)="onRadiusChange($event)"
-            aria-label="Radio de búsqueda en kilómetros"
-          ></ion-range>
+          <ion-range [min]="1" [max]="80" [step]="1" [value]="radiusKm()" (ionInput)="onRadiusChange($event)"
+            aria-label="Radio de búsqueda en kilómetros"></ion-range>
         </div>
 
         <ion-button expand="block" (click)="closeFilterModal()">Aplicar</ion-button>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- ===== Sheet modal de búsqueda (evita que el teclado tape resultados) ===== -->
+  <ion-modal [isOpen]="isSearchOpen()" [breakpoints]="[0, 0.9, 1]" [initialBreakpoint]="0.9"
+    (didDismiss)="closeSearchModal()" (didPresent)="focusModalSearch()" class="search-modal">
+    <ng-template>
+      <ion-header class="ion-no-border">
+        <ion-toolbar class="search-modal__toolbar">
+          <ion-searchbar #modalSearchbar placeholder="Buscar por nombre, tipo o estado..." [value]="searchTerm()"
+            (ionInput)="onSearch($event)" [showClearButton]="'always'" class="bc-searchbar"></ion-searchbar>
+          <ion-button slot="end" fill="clear" (click)="closeSearchModal()">Cerrar</ion-button>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding search-modal__content">
+        <div class="center-list">
+          <div class="center-item" *ngFor="let c of visibleCenters(); trackBy: trackById"
+            (click)="selectSearchResult(c)" role="button" tabindex="0">
+            <div class="center-item__icon" [ngClass]="c.type">
+              <ion-icon [name]="iconFor(c)"></ion-icon>
+            </div>
+            <div class="center-item__body">
+              <strong>{{ c.name }}</strong>
+              <span class="center-item__meta">
+                <ion-icon name="location-sharp"></ion-icon>
+                {{ c.distanceKm }} km
+                <ng-container *ngIf="c.address">
+                  <span class="dot-sep">·</span>
+                  {{ c.address }}
+                </ng-container>
+              </span>
+            </div>
+            <span class="bc-pill bc-pill--primary" *ngIf="c.category">{{ c.category }}</span>
+          </div>
+
+          <div class="empty-state" *ngIf="filtered().length === 0">
+            No se encontraron centros con ese criterio.
+          </div>
+        </div>
+
+        <ion-infinite-scroll *ngIf="hasMore()" threshold="120px" (ionInfinite)="loadMore($event)">
+          <ion-infinite-scroll-content loadingSpinner="crescent"
+            loadingText="Cargando más centros..."></ion-infinite-scroll-content>
+        </ion-infinite-scroll>
       </ion-content>
     </ng-template>
   </ion-modal>

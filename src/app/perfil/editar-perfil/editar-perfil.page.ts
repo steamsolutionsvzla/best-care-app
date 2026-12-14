@@ -139,13 +139,13 @@ export class EditarPerfilPage {
     const profile = this.patientData.profile();
     const medicalRecord = this.patientData.medicalRecord();
 
-    this.firstName = profile.firstName;
-    this.lastName = profile.lastName;
-    this.phone = profile.phoneNumber;
-    this.birthDate = profile.birthDate;
-    this.gender = profile.gender;
-    this.documentType = profile.documentType;
-    this.documentId = profile.documentId;
+    this.firstName = profile.firstName ?? '';
+    this.lastName = profile.lastName ?? '';
+    this.phone = profile.phoneNumber ?? '';
+    this.birthDate = profile.birthDate ?? '';
+    this.gender = profile.gender ?? 'Other';
+    this.documentType = profile.documentType ?? 'V';
+    this.documentId = profile.documentId ?? '';
     this.avatarUrl.set(profile.avatarUrl);
 
     this.email = this.authService.currentUser()?.email ?? '';
@@ -153,8 +153,8 @@ export class EditarPerfilPage {
 
     this.originalDocumentId = this.documentId;
     this.originalDocumentType = this.documentType;
-    this.isEmailLocked = Boolean(this.originalEmail.trim());
-    this.isDocumentLocked = Boolean(this.originalDocumentId.trim());
+    this.isEmailLocked = Boolean(String(this.originalEmail).trim());
+    this.isDocumentLocked = Boolean(String(this.originalDocumentId).trim());
 
     this.bloodType = medicalRecord.bloodType;
     this.weight = medicalRecord.weightKg != null ? String(medicalRecord.weightKg) : '';
@@ -249,7 +249,9 @@ export class EditarPerfilPage {
   async onSave() {
     this.errorMessage.set('');
 
-    if (!this.firstName || !this.lastName) {
+    const firstName = String(this.firstName ?? '').trim();
+    const lastName = String(this.lastName ?? '').trim();
+    if (!firstName || !lastName) {
       this.errorMessage.set('El nombre y el apellido son obligatorios.');
       return;
     }
@@ -272,8 +274,9 @@ export class EditarPerfilPage {
     const heightM = heightCm !== undefined ? Number((heightCm / 100).toFixed(2)) : undefined;
 
     // Correo: solo se valida/envía si el usuario lo cambió.
-    const newEmail = this.email.trim();
-    const emailChanged = newEmail !== '' && newEmail.toLowerCase() !== this.originalEmail.trim().toLowerCase();
+    const newEmail = String(this.email ?? '').trim();
+    const origEmail = String(this.originalEmail ?? '').trim();
+    const emailChanged = newEmail !== '' && newEmail.toLowerCase() !== origEmail.toLowerCase();
     if (emailChanged && !EMAIL_REGEX.test(newEmail)) {
       this.errorMessage.set('Ingresa un correo válido.');
       return;
@@ -286,19 +289,20 @@ export class EditarPerfilPage {
     }
 
     // La cédula solo se envía si el usuario la cambió.
-    const documentChanged =
-      this.documentId.trim() !== this.originalDocumentId.trim() || this.documentType !== this.originalDocumentType;
+    const docId = String(this.documentId ?? '').trim();
+    const origDocId = String(this.originalDocumentId ?? '').trim();
+    const documentChanged = docId !== origDocId || this.documentType !== this.originalDocumentType;
 
     this.submitting.set(true);
     try {
       await this.patientData.updateProfile(token, {
-        first_name: this.firstName,
-        last_name: this.lastName,
-        phone: this.phone,
+        first_name: firstName,
+        last_name: lastName,
+        phone: String(this.phone ?? '').trim(),
         birth_date: this.birthDate,
         gender: this.gender,
         ...(documentChanged
-          ? { document_type: this.documentType, document_id: this.documentId.trim() }
+          ? { document_type: this.documentType, document_id: docId }
           : {}),
         ...(emailChanged ? { correo: newEmail } : {}),
         blood_type: this.bloodType,

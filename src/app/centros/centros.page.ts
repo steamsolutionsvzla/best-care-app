@@ -29,6 +29,7 @@ import {
   medicalOutline,
   medkitOutline,
   optionsOutline,
+  searchOutline,
   syncOutline,
 } from 'ionicons/icons';
 import {
@@ -105,16 +106,19 @@ function escapeHtml(text: string): string {
 })
 export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('mapContainer') mapContainer?: ElementRef<HTMLDivElement>;
+  @ViewChild('modalSearchbar') modalSearchbar?: IonSearchbar;
 
   private map?: MaplibreMap;
   private mapLoaded = false;
   private userMarker?: Marker;
+  private nearbyMarkers: Marker[] = [];
   private activePopup?: Popup;
   private geojsonData?: FeatureCollection<Point, GeoCenterProps>;
 
   searchTerm = signal('');
   radiusKm = signal(10);
   isFilterOpen = signal(false);
+  isSearchOpen = signal(false);
   displayLimit = signal(PAGE_SIZE);
   selectedCenterId = signal<string | null>(null);
   centers = signal<HealthCenter[]>([]);
@@ -169,12 +173,17 @@ export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
       medkitOutline,
       locationSharp,
       optionsOutline,
+      searchOutline,
       syncOutline,
     });
 
     effect(() => {
       const pos = this.ubicacion();
       if (pos) this.updateUserMarker(pos.lng, pos.lat);
+    });
+
+    effect(() => {
+      this.renderNearbyMarkers(this.centrosConDistancia(), this.selectedCenterId());
     });
   }
 
@@ -187,6 +196,7 @@ export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.initMap();
+    this.renderNearbyMarkers(this.centrosConDistancia(), this.selectedCenterId());
   }
 
   ionViewDidEnter(): void {
@@ -194,6 +204,7 @@ export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearNearbyMarkers();
     this.activePopup?.remove();
     this.userMarker?.remove();
     this.map?.remove();
@@ -365,14 +376,61 @@ export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  private clearNearbyMarkers(): void {
+    for (const m of this.nearbyMarkers) m.remove();
+    this.nearbyMarkers = [];
+  }
+
+  private renderNearbyMarkers(centers: HealthCenter[], selectedId: string | null): void {
+    if (!this.map) return;
+    this.clearNearbyMarkers();
+
+    for (const c of centers.slice(0, 40)) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = `bc-map-marker bc-map-marker--${c.type}${selectedId === c.id ? ' is-selected' : ''}`;
+      el.setAttribute('aria-label', c.name);
+      el.innerHTML = `<ion-icon name="${this.iconFor(c)}"></ion-icon>`;
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.focusCenter(c);
+      });
+      this.nearbyMarkers.push(
+        new Marker({ element: el, anchor: 'center' }).setLngLat([c.longitude, c.latitude]).addTo(this.map),
+      );
+    }
+  }
+
   private showPopup(lng: number, lat: number, title: string, subtitle?: string): void {
     if (!this.map) return;
     this.activePopup?.remove();
-    const html = `<strong>${escapeHtml(title)}</strong>${subtitle ? `<br><span>${escapeHtml(subtitle)}</span>` : ''}`;
-    this.activePopup = new Popup({ offset: 12, closeButton: false })
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bc-popup';
+    wrap.innerHTML = `<strong>${escapeHtml(title)}</strong>${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ''}`;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bc-popup__btn';
+    btn.textContent = 'Cómo llegar';
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      this.openDirections(lat, lng);
+    });
+    wrap.appendChild(btn);
+
+    this.activePopup = new Popup({ offset: 14, closeButton: false })
       .setLngLat([lng, lat])
-      .setHTML(html)
+      .setDOMContent(wrap)
       .addTo(this.map);
+  }
+
+  private openDirections(lat: number, lng: number): void {
+    const origin = this.ubicacion();
+    const url = origin
+      ? `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${lat},${lng}&travelmode=driving`
+      : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    window.open(url, '_system');
   }
 
   focusCenter(center: HealthCenter): void {
@@ -421,6 +479,23 @@ export class CentrosPage implements OnInit, AfterViewInit, OnDestroy {
 
   closeFilterModal(): void {
     this.isFilterOpen.set(false);
+  }
+
+  openSearchModal(): void {
+    this.isSearchOpen.set(true);
+  }
+
+  closeSearchModal(): void {
+    this.isSearchOpen.set(false);
+  }
+
+  focusModalSearch(): void {
+    void this.modalSearchbar?.setFocus();
+  }
+
+  selectSearchResult(center: HealthCenter): void {
+    this.focusCenter(center);
+    this.closeSearchModal();
   }
 
   iconFor(center: HealthCenter): string {

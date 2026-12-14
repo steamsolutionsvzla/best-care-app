@@ -94,10 +94,10 @@ export class InicioPage {
 
   /** Tarjetas del grid "Gestionar datos". */
   readonly profileTabs: ProfileTabDef[] = [
-    { value: 'alergias', label: 'Alergias', icon: 'warning-outline', colorClass: 'danger' },
-    { value: 'medicamentos', label: 'Medicamentos', icon: 'medical-outline', colorClass: 'success' },
-    { value: 'diagnosticos', label: 'Diagnósticos', icon: 'document-text-outline', colorClass: 'primary' },
-    { value: 'contactos', label: 'Emergencia', icon: 'call-outline', colorClass: 'info' },
+    { value: 'alergias', label: 'Mis alergias', icon: 'warning-outline', colorClass: 'danger' },
+    { value: 'medicamentos', label: 'Mis medicamentos', icon: 'medical-outline', colorClass: 'success' },
+    { value: 'diagnosticos', label: 'Mis diagnósticos', icon: 'document-text-outline', colorClass: 'primary' },
+    { value: 'contactos', label: 'Mis contactos', icon: 'call-outline', colorClass: 'info' },
   ];
 
   profile = this.patientData.profile;

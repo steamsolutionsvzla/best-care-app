@@ -28,6 +28,7 @@ import {
   peopleOutline,
   personOutline,
   pulseOutline,
+  shieldCheckmarkOutline,
   timeOutline,
   trashOutline,
 } from 'ionicons/icons';
@@ -45,27 +46,40 @@ import {
 
 export type HistorialSegment = 'alergias' | 'medicamentos' | 'diagnosticos' | 'contactos';
 
-const SEGMENT_META: Record<HistorialSegment, { title: string; addLabel: string; emptyText: string; icon: string }> = {
+const ALLERGY_SEVERITY_CLASS: Record<AllergySeverity, string> = {
+  leve: 'success',
+  moderada: 'warning',
+  severa: 'danger',
+};
+
+const SEGMENT_META: Record<
+  HistorialSegment,
+  { title: string; subtitle: string; addLabel: string; emptyText: string; icon: string }
+> = {
   alergias: {
-    title: 'Alergias',
+    title: 'Mis alergias',
+    subtitle: 'Registra tus alergias a medicamentos, alimentos u otros.',
     addLabel: 'Agregar alergia',
     emptyText: 'Sin alergias\nregistradas',
     icon: 'alert-circle-outline',
   },
   medicamentos: {
-    title: 'Medicamentos',
+    title: 'Mis medicamentos',
+    subtitle: 'Registra los medicamentos que estás tomando actualmente.',
     addLabel: 'Agregar medicamento',
     emptyText: 'Sin medicamentos\nregistrados',
     icon: 'medical-outline',
   },
   diagnosticos: {
-    title: 'Diagnósticos',
+    title: 'Mis diagnósticos',
+    subtitle: 'Registra tus diagnósticos médicos actuales o previos.',
     addLabel: 'Agregar diagnóstico',
     emptyText: 'Sin diagnósticos\nregistrados',
     icon: 'document-text-outline',
   },
   contactos: {
-    title: 'Contactos de emergencia',
+    title: 'Mis contactos de emergencia',
+    subtitle: 'Registra a las personas a contactar en caso de emergencia.',
     addLabel: 'Agregar contacto de emergencia',
     emptyText: 'Sin contactos\nregistrados',
     icon: 'call-outline',
@@ -154,6 +168,7 @@ export class HistorialDetallePage {
       peopleOutline,
       personOutline,
       pulseOutline,
+      shieldCheckmarkOutline,
       timeOutline,
       trashOutline,
     });
@@ -166,6 +181,15 @@ export class HistorialDetallePage {
 
   goBack() {
     this.router.navigateByUrl('/tabs/inicio');
+  }
+
+  callContact(phone: string) {
+    const clean = phone.replace(/[^\d+]/g, '');
+    if (clean) window.open(`tel:${clean}`, '_system');
+  }
+
+  allergyColorClass(severity?: AllergySeverity): string {
+    return ALLERGY_SEVERITY_CLASS[severity ?? 'severa'];
   }
 
   openFormModal() {

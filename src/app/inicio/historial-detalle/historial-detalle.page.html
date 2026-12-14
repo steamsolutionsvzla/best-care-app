@@ -1,5 +1,5 @@
 <!-- src/app/inicio/historial-detalle/historial-detalle.page.html -->
-<ion-header class="ion-no-border">
+<ion-header mode="md" class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-button (click)="goBack()" aria-label="Volver">
@@ -17,6 +17,7 @@
 
 <ion-content class="ion-padding historial-content">
   <h1 class="historial-title">{{ meta().title }}</h1>
+  <p class="historial-subtitle">{{ meta().subtitle }}</p>
 
   <!-- ===== Listado según segmento ===== -->
   <ng-container *ngIf="hasItems(); else emptyState" [ngSwitch]="segment()">
@@ -24,67 +25,71 @@
     <!-- Alergias -->
     <div class="list-section" *ngSwitchCase="'alergias'">
       <div class="list-item" *ngFor="let allergy of record().allergies">
-        <div class="list-item-icon danger">
-          <ion-icon name="alert-circle"></ion-icon>
+          <div class="list-item-icon" [ngClass]="allergyColorClass(allergy.severity)">
+            <ion-icon name="alert-circle"></ion-icon>
+          </div>
+          <div class="list-item-body">
+            <strong>{{ allergy.name }}</strong>
+            <span [ngClass]="allergyColorClass(allergy.severity) + '-text'">
+              Alergia {{ allergy.severity || 'confirmada' }}
+            </span>
+          </div>
+          <button class="icon-btn" aria-label="Eliminar alergia" (click)="removeAllergy(allergy.id, allergy.name)">
+            <ion-icon name="trash-outline"></ion-icon>
+          </button>
         </div>
-        <div class="list-item-body">
-          <strong>{{ allergy.name }}</strong>
-          <span class="danger-text">Alergia confirmada</span>
-        </div>
-        <button class="icon-btn" aria-label="Eliminar alergia" (click)="removeAllergy(allergy.id, allergy.name)">
-          <ion-icon name="trash-outline"></ion-icon>
-        </button>
       </div>
-    </div>
 
-    <!-- Medicamentos -->
-    <div class="list-section" *ngSwitchCase="'medicamentos'">
-      <div class="list-item" *ngFor="let med of record().currentMedications">
-        <div class="list-item-icon success">
-          <ion-icon name="medical-outline"></ion-icon>
+      <!-- Medicamentos -->
+      <div class="list-section" *ngSwitchCase="'medicamentos'">
+        <div class="list-item" *ngFor="let med of record().currentMedications">
+          <div class="list-item-icon success">
+            <ion-icon name="medical-outline"></ion-icon>
+          </div>
+          <div class="list-item-body">
+            <strong>{{ med.name }}</strong>
+            <span class="muted-text">{{ med.dosage }} · {{ med.frequency }}</span>
+          </div>
+          <button class="icon-btn" aria-label="Eliminar medicamento" (click)="removeMedication(med.id, med.name)">
+            <ion-icon name="trash-outline"></ion-icon>
+          </button>
         </div>
-        <div class="list-item-body">
-          <strong>{{ med.name }}</strong>
-          <span class="muted-text">{{ med.dosage }} · {{ med.frequency }}</span>
-        </div>
-        <button class="icon-btn" aria-label="Eliminar medicamento" (click)="removeMedication(med.id, med.name)">
-          <ion-icon name="trash-outline"></ion-icon>
-        </button>
       </div>
-    </div>
 
-    <!-- Diagnósticos -->
-    <div class="list-section" *ngSwitchCase="'diagnosticos'">
-      <div class="list-item" *ngFor="let dx of record().diagnoses">
-        <div class="list-item-icon primary">
-          <ion-icon name="document-text-outline"></ion-icon>
+      <!-- Diagnósticos -->
+      <div class="list-section" *ngSwitchCase="'diagnosticos'">
+        <div class="list-item" *ngFor="let dx of record().diagnoses">
+          <div class="list-item-icon primary">
+            <ion-icon name="document-text-outline"></ion-icon>
+          </div>
+          <div class="list-item-body">
+            <strong>{{ dx.name }}</strong>
+            <span class="muted-text" *ngIf="dx.diagnosedAt">Desde {{ dx.diagnosedAt | date:'MMM y':'':'es-MX' }}</span>
+          </div>
+          <span class="badge-status" [class.badge-status--activo]="dx.status === 'activo'">{{ dx.status }}</span>
+          <button class="icon-btn" aria-label="Eliminar diagnóstico" (click)="removeDiagnosis(dx.id, dx.name)">
+            <ion-icon name="trash-outline"></ion-icon>
+          </button>
         </div>
-        <div class="list-item-body">
-          <strong>{{ dx.name }}</strong>
-          <span class="muted-text" *ngIf="dx.diagnosedAt">Desde {{ dx.diagnosedAt | date:'MMM y':'':'es-MX' }}</span>
-        </div>
-        <span class="badge-status" [class.badge-status--activo]="dx.status === 'activo'">{{ dx.status }}</span>
-        <button class="icon-btn" aria-label="Eliminar diagnóstico" (click)="removeDiagnosis(dx.id, dx.name)">
-          <ion-icon name="trash-outline"></ion-icon>
-        </button>
       </div>
-    </div>
 
-    <!-- Contactos de emergencia -->
-    <div class="list-section" *ngSwitchCase="'contactos'">
-      <div class="list-item" *ngFor="let contact of record().emergencyContacts">
-        <div class="list-item-icon info">
-          <ion-icon name="call-outline"></ion-icon>
+      <!-- Contactos de emergencia -->
+      <div class="list-section" *ngSwitchCase="'contactos'">
+        <div class="list-item" *ngFor="let contact of record().emergencyContacts" (click)="callContact(contact.phone)"
+          role="button" tabindex="0">
+          <div class="list-item-icon info">
+            <ion-icon name="call-outline"></ion-icon>
+          </div>
+          <div class="list-item-body">
+            <strong>{{ contact.name }}</strong>
+            <span class="muted-text">{{ contact.relationship }} · {{ contact.phone }}</span>
+          </div>
+          <button class="icon-btn" aria-label="Eliminar contacto"
+            (click)="$event.stopPropagation(); removeContact(contact.id, contact.name)">
+            <ion-icon name="trash-outline"></ion-icon>
+          </button>
         </div>
-        <div class="list-item-body">
-          <strong>{{ contact.name }}</strong>
-          <span class="muted-text">{{ contact.relationship }} · {{ contact.phone }}</span>
-        </div>
-        <button class="icon-btn" aria-label="Eliminar contacto" (click)="removeContact(contact.id, contact.name)">
-          <ion-icon name="trash-outline"></ion-icon>
-        </button>
       </div>
-    </div>
 
   </ng-container>
 
@@ -101,6 +106,11 @@
       </div>
     </div>
   </ng-template>
+
+  <p class="security-note">
+    <ion-icon name="shield-checkmark-outline"></ion-icon>
+    Tus datos están encriptados y seguros. Su seguridad es nuestra prioridad.
+  </p>
 
   <!-- ===== Modal con formulario de alta ===== -->
   <ion-modal [isOpen]="isFormOpen()" [breakpoints]="[0, 0.85, 1]" [initialBreakpoint]="0.85"
@@ -265,6 +275,11 @@
           </ng-container>
 
         </ng-container>
+
+        <p class="security-note">
+          <ion-icon name="shield-checkmark-outline"></ion-icon>
+          Tus datos están encriptados y seguros. Su seguridad es nuestra prioridad.
+        </p>
       </ion-content>
     </ng-template>
   </ion-modal>
