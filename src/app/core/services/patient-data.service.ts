@@ -140,7 +140,8 @@ export class PatientDataService {
     // cada login/refresh; hydrateLocalCollections lo termina de restaurar
     // desde el caché en disco justo después (ver AuthService.loadProfile).
     const currentAvatarUrl = this.profile().avatarUrl;
-    this.profile.set(fhirPatientToProfile(fhirPatient, userId, currentAvatarUrl));
+    const currentQrSecureToken = this.profile().qrSecureToken;
+    this.profile.set(fhirPatientToProfile(fhirPatient, userId, currentAvatarUrl, currentQrSecureToken));
     this.medicalRecord.set(fhirPatientToMedicalRecord(fhirPatient, userId));
   }
 
@@ -174,6 +175,25 @@ export class PatientDataService {
     }));
     if (!this.profile().avatarUrl && cached.profile.avatarUrl) {
       this.profile.update((p) => ({ ...p, avatarUrl: cached.profile.avatarUrl }));
+    }
+    if (!this.profile().qrSecureToken && cached.profile.qrSecureToken) {
+      this.profile.update((p) => ({ ...p, qrSecureToken: cached.profile.qrSecureToken }));
+    }
+  }
+
+  /**
+   * Persiste el snapshot actual (perfil + registro médico) en el
+   * almacenamiento seguro del dispositivo. Se llama tras un login/restauración
+   * online para que el qrSecureToken quede disponible también sin conexión.
+   * Un fallo de almacenamiento no debe interrumpir el inicio de sesión.
+   */
+  async persistLocalSnapshot(): Promise<void> {
+    const profile = this.profile();
+    if (!profile.userId) return;
+    try {
+      await this.localCache.save(profile.userId, profile, this.medicalRecord());
+    } catch (err) {
+      console.error('[BestCare][PatientDataService] no se pudo persistir el snapshot local', err);
     }
   }
 
@@ -240,7 +260,12 @@ export class PatientDataService {
     if (updated && (updated as FhirPatient).resourceType === 'Patient') {
       userId = userId || (updated as FhirPatient).id || '';
       this.profile.set(
-        fhirPatientToProfile(updated as FhirPatient, userId, newAvatarUrl ?? this.profile().avatarUrl),
+        fhirPatientToProfile(
+          updated as FhirPatient,
+          userId,
+          newAvatarUrl ?? this.profile().avatarUrl,
+          this.profile().qrSecureToken,
+        ),
       );
       this.medicalRecord.set(fhirPatientToMedicalRecord(updated as FhirPatient, userId));
       await this.hydrateLocalCollections(userId);
@@ -297,7 +322,12 @@ export class PatientDataService {
         { fhir: true, retries: 1 },
       );
       if (me?.resourceType === 'Patient') {
-        const real = fhirPatientToProfile(me, userId || me.id || '', this.profile().avatarUrl);
+        const real = fhirPatientToProfile(
+          me,
+          userId || me.id || '',
+          this.profile().avatarUrl,
+          this.profile().qrSecureToken,
+        );
         this.profile.set(real);
         const sent = String(changes['document_id']).trim();
         if (real.documentId.trim() !== sent) {

@@ -153,7 +153,10 @@ export class AuthService {
     // del dispositivo para que no "desaparezcan" en cada login o
     // restauración de sesión. Ver PatientDataService.hydrateLocalCollections.
     await this.patientData.hydrateLocalCollections(userId);
-    perf?.lap('caché local (hydrate)');
+    // Guarda el perfil (incluido qrSecureToken) para que el QR de emergencia
+    // siga disponible sin conexión tras el primer login/restauración online.
+    await this.patientData.persistLocalSnapshot();
+    perf?.lap('caché local (hydrate + persist)');
   }
 
   /**

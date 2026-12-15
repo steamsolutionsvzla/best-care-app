@@ -15,6 +15,7 @@ export const environment = {
 
 
   //DEV 
+  // El QR de emergencia usa el origen de apiUrl: <origen>/patient/sync/<token>
   apiUrl: 'https://bigback-dev.bestclinic.io/api/v2',
   fhirUrl: 'https://bigback-dev.bestclinic.io/fhir',
 };

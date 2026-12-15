@@ -23,8 +23,10 @@ import { MedicalRecord, BloodType } from '../models/medical-record.model';
  *      actualizar" si se usan (ver patient-data.service.ts).
  *  - contained[]: recursos AllergyIntolerance incrustados
  *      -> { id, clinicalStatus, verificationStatus, code: { text } }. No traen severidad.
- *  - extension urn:bestclinic:ext:authToken / qrToken: NO se leen aquí a propósito.
- *    Nunca los guardes ni los registres en logs.
+ *  - extension urn:bestclinic:ext:authToken: NO se lee aquí a propósito.
+ *  - extension urn:bestclinic:ext:qrToken: se lee solo para construir la URL
+ *    pública del QR de emergencia (/patient/sync/<token>). Es sensible:
+ *    nunca debe registrarse en logs ni mostrarse en pantalla.
  *  - Medicamentos, diagnósticos y contactos de emergencia NO vienen en el Patient
  *    (siguen viviendo solo en el caché local del dispositivo).
  */
@@ -54,8 +56,22 @@ type FhirPatientWithContained = FhirPatient & { contained?: FhirAllergyContained
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const INACTIVE_ALLERGY_STATUS = ['inactive', 'resolved'];
 const CI_SYSTEM = 'http://venezuela.gob.ve/ci';
+const QR_TOKEN_EXTENSION = 'urn:bestclinic:ext:qrToken';
 
-export function fhirPatientToProfile(fhir: FhirPatient, userId: string, existingAvatarUrl?: string): PatientProfile {
+/** Token para la ficha pública de emergencia; undefined si el backend no lo envía. */
+function readQrToken(fhir: FhirPatient): string | undefined {
+  const extensions = (fhir.extension ?? []) as FhirExtensionLoose[];
+  const ext = extensions.find((e) => e.url === QR_TOKEN_EXTENSION);
+  const token = ext?.valueString?.trim();
+  return token ? token : undefined;
+}
+
+export function fhirPatientToProfile(
+  fhir: FhirPatient,
+  userId: string,
+  existingAvatarUrl?: string,
+  existingQrSecureToken?: string,
+): PatientProfile {
   const name = fhir.name?.[0];
   const phone = fhir.telecom?.find((t) => t.system === 'phone')?.value ?? '';
   const identifiers = (fhir.identifier ?? []) as FhirIdentifierLoose[];
@@ -74,6 +90,9 @@ export function fhirPatientToProfile(fhir: FhirPatient, userId: string, existing
     // Bigback/FHIR no expone la foto de perfil: se conserva la que ya exista
     // localmente para que profile.set(...) no la pise con undefined.
     avatarUrl: existingAvatarUrl,
+    // Si el recurso FHIR no trae la extensión qrToken, se conserva el que ya
+    // tuviéramos (caché local o login previo) para no invalidar el QR.
+    qrSecureToken: readQrToken(fhir) ?? existingQrSecureToken,
   };
 }
 

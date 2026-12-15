@@ -40,6 +40,7 @@ import { AuthService } from '../core/services/auth.service';
 import { EditarPerfilPage } from '../perfil/editar-perfil/editar-perfil.page';
 import { DatePickerComponent } from '../core/components/date-picker/date-picker.component';
 import { isValidVePhone } from '../core/utils/phone.util';
+import { buildPatientCardUrl } from '../core/utils/patient-qr.util';
 import {
   Allergy,
   AllergySeverity,
@@ -137,17 +138,16 @@ export class InicioPage {
   qrError = signal('');
 
   /**
-   * Payload codificado en el QR. TODO(producto/backend): definir el
-   * formato final del enlace de "ficha de emergencia" (¿deep link a la
-   * app, URL pública de solo lectura, o solo el documento de identidad?).
-   * Por ahora se usa un deep link básico con el id del paciente para que
-   * el QR ya sea funcional mientras se confirma el formato definitivo.
+   * URL pública codificada en el QR de emergencia:
+   *   <origen-backend>/patient/sync/<qr_secure_token>
+   * El token viene de la extensión FHIR "urn:bestclinic:ext:qrToken" de
+   * /api/v2/patient/me y se guarda en el perfil cacheado en SecureStorage.
+   * Al escanearlo, la cámara abre la ficha directamente en el navegador.
    */
-  private qrPayload = computed(() => {
-    const p = this.profile();
-    const id = p.userId || p.documentId || 'sin-id';
-    return `bestcare://emergencia/${id}`;
-  });
+  private qrPayload = computed(() => buildPatientCardUrl(this.profile().qrSecureToken));
+
+  /** Evita que una generación async vieja pise el QR de un perfil más reciente. */
+  private qrRequestId = 0;
 
   // ===== Alergias: modal de detalle (lista + alta desplegable) =====
   isAllergiesOpen = signal(false);
@@ -189,11 +189,12 @@ export class InicioPage {
       shieldCheckmarkOutline,
     });
 
-    // Genera el QR de forma automática (y lo regenera si cambia el id del
+    // Genera el QR de forma automática (y lo regenera si cambia el token del
     // paciente) para que la miniatura dentro de la tarjeta azul esté
     // siempre visible, sin depender de que el usuario abra el modal.
     effect(() => {
-      this.generateQr();
+      const payload = this.qrPayload();
+      void this.generateQr(payload);
     });
   }
 
@@ -279,18 +280,27 @@ export class InicioPage {
    * la miniatura siempre visible en la tarjeta azul como, si hiciera
    * falta, para refrescarla justo antes de mostrar el modal ampliado.
    */
-  private async generateQr() {
+  private async generateQr(payload: string | null = this.qrPayload()) {
+    const requestId = ++this.qrRequestId;
     this.qrError.set('');
+    if (!payload) {
+      this.qrDataUrl.set(null);
+      this.qrError.set('Tu código QR se habilitará cuando tu perfil se sincronice con el servidor.');
+      return;
+    }
     try {
-      const url = await toDataURL(this.qrPayload(), {
+      const url = await toDataURL(payload, {
         errorCorrectionLevel: 'M',
         margin: 1,
         width: 320,
         color: { dark: '#0B1F3A', light: '#FFFFFF' },
       });
+      if (requestId !== this.qrRequestId) return;
       this.qrDataUrl.set(url);
     } catch (err) {
+      if (requestId !== this.qrRequestId) return;
       console.error('[BestCare][generateQr] no se pudo generar el código QR', err);
+      this.qrDataUrl.set(null);
       this.qrError.set('No se pudo generar el código. Intenta de nuevo.');
     }
   }
