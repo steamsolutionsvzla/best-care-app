@@ -1,0 +1,641 @@
+// src/app/centros/centros.page.scss
+
+ion-toolbar {
+  --background: var(--ion-background-color);
+}
+
+.location-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(52, 199, 89, 0.15);
+  color: var(--ion-color-success);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  margin-right: 12px;
+  border: none;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s ease, opacity 0.2s ease;
+
+  ion-icon {
+    font-size: 13px;
+  }
+
+  &:active {
+    opacity: 0.7;
+  }
+
+  &--loading {
+    background: rgba(142, 142, 147, 0.18);
+    color: var(--ion-color-medium);
+
+    ion-icon {
+      animation: bc-spin 0.9s linear infinite;
+    }
+  }
+}
+
+@keyframes bc-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.search-trigger {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: none;
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface-1);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--ion-text-color);
+  cursor: pointer;
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 18px;
+    color: var(--ion-color-medium);
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__placeholder {
+    color: var(--ion-color-medium);
+  }
+}
+
+.bc-searchbar {
+  flex: 1;
+  min-width: 0;
+  --background: var(--bc-surface-2);
+  --border-radius: var(--bc-radius-md);
+  --box-shadow: none;
+  --placeholder-color: var(--ion-color-medium);
+  padding: 0;
+}
+
+.search-modal {
+  &::part(content) {
+    border-radius: var(--bc-radius-lg) var(--bc-radius-lg) 0 0;
+  }
+
+  &__toolbar {
+    --background: var(--bc-surface-1);
+    --padding-start: 12px;
+    --padding-end: 6px;
+    padding-top: 8px;
+  }
+
+  &__content {
+    --background: var(--bc-surface-1);
+  }
+}
+
+.filter-btn {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface-1);
+  color: var(--ion-color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 20px;
+  }
+}
+
+/* ===== Banner de emergencias ===== */
+.emergency-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bc-danger-bg);
+  border: 1px solid var(--bc-danger-border);
+  border-radius: var(--bc-radius-md);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.emergency-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 59, 48, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  ion-icon {
+    color: var(--ion-color-danger);
+    font-size: 18px;
+  }
+}
+
+.emergency-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    color: var(--ion-color-danger);
+    font-size: 14px;
+  }
+
+  span {
+    font-size: 11px;
+    color: var(--ion-color-medium);
+  }
+}
+
+/* ===== Mapa MapLibre ===== */
+.map-card {
+  position: relative;
+  margin-bottom: 10px; // deja espacio para que el chip/handle "flote" sobre la lista
+}
+
+.map-surface {
+  position: relative;
+  height: 260px;
+  border-radius: var(--bc-radius-lg);
+  overflow: hidden;
+  background: #e7ece7;
+  border: 1px solid var(--ion-border-color);
+}
+
+:host ::ng-deep .bc-user-marker {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #1c1c1e;
+  border: 2.5px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 6px rgba(45, 143, 255, 0.22);
+}
+
+:host ::ng-deep .bc-map-marker {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 15px;
+    pointer-events: none;
+  }
+
+  &--hospital {
+    background: #ff3b30;
+  }
+
+  &--clinica {
+    background: #2d8fff;
+  }
+
+  &--ambulancia {
+    background: #ff9500;
+  }
+
+  &--centro_acopio {
+    background: #34c759;
+  }
+
+  &.is-selected {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 4px rgba(45, 143, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.35);
+    z-index: 3;
+  }
+}
+
+:host ::ng-deep .maplibregl-popup-content {
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #0f172a;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+
+  p {
+    margin: 3px 0 8px;
+    color: #64748b;
+    font-size: 11px;
+  }
+}
+
+:host ::ng-deep .bc-popup__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ion-color-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ===== Estado "cargando" sobre el mapa ===== */
+.map-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--bc-radius-lg);
+  color: var(--ion-color-medium);
+  font-size: 12px;
+  background: rgba(231, 236, 231, 0.85);
+
+  ion-spinner {
+    --color: var(--ion-color-primary);
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* Chip flotante con el centro más cercano, sobre el borde inferior del mapa */
+.map-chip {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: -24px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bc-surface-1);
+  border: 1px solid var(--ion-border-color);
+  border-radius: var(--bc-radius-md);
+  padding: 8px 10px;
+  box-shadow: var(--bc-shadow-card);
+}
+
+.map-chip__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--bc-surface-2);
+
+  ion-icon {
+    font-size: 15px;
+    color: var(--ion-color-medium);
+  }
+
+  &.hospital {
+    background: rgba(255, 59, 48, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.clinica {
+    background: rgba(45, 143, 255, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
+
+  &.ambulancia {
+    background: rgba(255, 59, 48, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.centro_acopio {
+    background: rgba(52, 199, 89, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-success);
+    }
+  }
+}
+
+.map-chip__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  span {
+    font-size: 10.5px;
+    color: var(--ion-color-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  strong {
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* ===== Panel inferior: centros cercanos ===== */
+.nearby-sheet {
+  background: var(--bc-surface-1);
+  border: 1px solid var(--ion-border-color);
+  border-radius: var(--bc-radius-lg);
+  padding: 16px 14px 8px;
+}
+
+.nearby-sheet__handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bc-surface-3);
+  margin: 0 auto 12px;
+}
+
+.nearby-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.nearby-sheet__count {
+  font-size: 11.5px;
+  color: var(--ion-color-medium);
+  font-weight: 600;
+}
+
+.section-label {
+  margin-bottom: 0;
+}
+
+.filter-modal {
+  &::part(content) {
+    border-radius: var(--bc-radius-lg) var(--bc-radius-lg) 0 0;
+  }
+
+  &__content {
+    --background: var(--bc-surface-1);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+
+    h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ion-text-color);
+    }
+  }
+
+  &__close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: var(--bc-surface-2);
+    color: var(--ion-color-medium);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    ion-icon {
+      font-size: 18px;
+    }
+  }
+}
+
+.radius-filter {
+  margin-bottom: 14px;
+  padding: 6px 10px 2px;
+  background: var(--bc-surface-2);
+  border-radius: var(--bc-radius-md);
+
+  &__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ion-color-medium);
+
+    strong {
+      color: var(--ion-color-primary);
+      font-weight: 700;
+    }
+  }
+
+  ion-range {
+    --bar-height: 4px;
+    --knob-size: 18px;
+    padding: 4px 0 6px;
+  }
+}
+
+/* ===== Lista de centros ===== */
+.center-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.center-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bc-surface-2);
+  border-radius: 999px;
+  padding: 8px 14px 8px 8px;
+  cursor: pointer;
+
+  &--near {
+    background: var(--bc-gradient-primary);
+    color: #fff;
+
+    .center-item__meta,
+    .center-item__meta ion-icon {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .dot-sep {
+      color: rgba(255, 255, 255, 0.6);
+    }
+  }
+}
+
+.center-item__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--bc-surface-3);
+
+  ion-icon {
+    font-size: 18px;
+    color: var(--ion-color-medium);
+  }
+
+  &.hospital {
+    background: rgba(255, 59, 48, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.clinica {
+    background: rgba(45, 143, 255, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
+
+  &.ambulancia {
+    background: rgba(255, 59, 48, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.centro_acopio {
+    background: rgba(52, 199, 89, 0.12);
+
+    ion-icon {
+      color: var(--ion-color-success);
+    }
+  }
+}
+
+.center-item--near .center-item__icon {
+  background: rgba(255, 255, 255, 0.2);
+
+  ion-icon {
+    color: #fff;
+  }
+}
+
+.center-item__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.center-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--ion-color-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  ion-icon {
+    font-size: 12px;
+  }
+
+  .dot-sep {
+    margin: 0 2px;
+    color: var(--ion-color-medium);
+  }
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--ion-color-medium);
+  font-size: 13px;
+  padding: 20px 0;
+}
+
+/* ===== Skeletons (mientras se obtiene la ubicación) ===== */
+.center-item--skeleton {
+  background: var(--bc-surface-2);
+
+  .center-item__icon {
+    padding: 10px;
+
+    ion-skeleton-text {
+      --background: rgba(45, 143, 255, 0.12);
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      margin: 0;
+    }
+  }
+
+  .center-item__body ion-skeleton-text {
+    --background: rgba(45, 143, 255, 0.12);
+    height: 10px;
+    margin: 4px 0;
+  }
+}

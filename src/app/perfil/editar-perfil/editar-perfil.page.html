@@ -1,0 +1,116 @@
+<!-- src/app/perfil/editar-perfil/editar-perfil.page.html -->
+<ion-header mode="md" class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="goBack()">
+        <ion-icon name="arrow-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Mis datos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="editar-perfil-content" [fullscreen]="true">
+
+  <!-- ===== Foto de perfil ===== -->
+  <div class="avatar-picker">
+    <button type="button" class="avatar-picker__btn" (click)="pickAvatar()" aria-label="Cambiar foto de perfil">
+      <span class="avatar-picker__ring">
+        <img *ngIf="avatarUrl(); else fallbackAvatar" [src]="avatarUrl()" alt="avatar" />
+        <ng-template #fallbackAvatar>
+          <ion-icon name="person-outline"></ion-icon>
+        </ng-template>
+      </span>
+      <span class="avatar-picker__badge" aria-hidden="true">
+        <ion-icon name="camera-outline"></ion-icon>
+      </span>
+    </button>
+    <input #webFileInput type="file" accept="image/*" hidden (change)="onWebFileSelected($event)" />
+    <p class="avatar-picker__hint">Toca la foto para cambiarla</p>
+  </div>
+
+  <!-- ===== Datos personales ===== -->
+  <span class="editar-perfil-eyebrow">Datos personales</span>
+  <div class="editar-perfil-card">
+    <ion-item class="bc-input" lines="none">
+      <ion-icon name="person-outline" slot="start"></ion-icon>
+      <ion-input label="Nombre" labelPlacement="floating" type="text" [(ngModel)]="firstName"></ion-input>
+    </ion-item>
+
+    <ion-item class="bc-input" lines="none">
+      <ion-icon name="person-outline" slot="start"></ion-icon>
+      <ion-input label="Apellido" labelPlacement="floating" type="text" [(ngModel)]="lastName"></ion-input>
+    </ion-item>
+
+    <ion-item class="bc-input" lines="none">
+      <ion-icon name="mail-outline" slot="start"></ion-icon>
+      <ion-input label="Correo electrónico" labelPlacement="floating" type="email" autocomplete="email"
+        inputmode="email" [(ngModel)]="email" [disabled]="isEmailLocked"></ion-input>
+    </ion-item>
+
+    <app-phone-input label="Teléfono" [(ngModel)]="phone" (validChange)="phoneValid = $event"></app-phone-input>
+
+    <app-date-picker label="Fecha de nacimiento" placeholder="Seleccionar fecha" icon="calendar-outline"
+      [(ngModel)]="birthDate"></app-date-picker>
+
+    <ion-item class="bc-input" lines="none">
+      <ion-icon name="male-female-outline" slot="start"></ion-icon>
+      <ion-select label="Género" labelPlacement="floating" interface="popover" [interfaceOptions]="selectPopoverOptions"
+        [(ngModel)]="gender">
+        <ion-select-option value="M">Masculino</ion-select-option>
+        <ion-select-option value="F">Femenino</ion-select-option>
+        <ion-select-option value="Other">Otro</ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <ion-item class="bc-input" lines="none">
+      <ion-icon name="id-card-outline" slot="start"></ion-icon>
+      <ion-select label="Tipo de documento" labelPlacement="floating" interface="popover"
+        [interfaceOptions]="selectPopoverOptions" [(ngModel)]="documentType" [disabled]="isDocumentLocked">
+        <ion-select-option value="V">V (Venezolano)</ion-select-option>
+        <ion-select-option value="E">E (Extranjero)</ion-select-option>
+        <ion-select-option value="P">P (Pasaporte)</ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <ion-item class="bc-input" lines="none">
+      <ion-icon name="id-card-outline" slot="start"></ion-icon>
+      <ion-input label="Número de documento" labelPlacement="floating" type="number" [(ngModel)]="documentId"
+        [disabled]="isDocumentLocked"></ion-input>
+    </ion-item>
+  </div>
+
+  <!-- ===== Datos médicos ===== -->
+  <span class="editar-perfil-eyebrow">Datos médicos</span>
+  <div class="editar-perfil-card">
+    <ion-item class="bc-input" lines="none">
+      <ion-icon name="water-outline" slot="start"></ion-icon>
+      <ion-select label="Tipo de sangre" labelPlacement="floating" interface="popover"
+        [interfaceOptions]="selectPopoverOptions" [(ngModel)]="bloodType">
+        <ion-select-option *ngFor="let bt of bloodTypes" [value]="bt">{{ bt }}</ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <ion-item class="bc-input" lines="none">
+      <ion-icon name="barbell-outline" slot="start"></ion-icon>
+      <ion-input label="Peso (Kg)" labelPlacement="floating" type="text" inputmode="decimal" placeholder="70"
+        [(ngModel)]="weight"></ion-input>
+    </ion-item>
+
+    <ion-item class="bc-input" lines="none">
+      <ion-icon name="swap-vertical-outline" slot="start"></ion-icon>
+      <ion-input label="Altura (cm)" labelPlacement="floating" type="text" inputmode="numeric" placeholder="175"
+        [(ngModel)]="height"></ion-input>
+    </ion-item>
+  </div>
+
+  <ion-text color="danger" *ngIf="errorMessage()">
+    <p class="error-text">{{ errorMessage() }}</p>
+  </ion-text>
+
+  <ion-button expand="block" class="shadow-btn" [disabled]="submitting()" (click)="onSave()">
+    <ion-spinner *ngIf="submitting()" name="crescent"></ion-spinner>
+    <span *ngIf="!submitting()">Guardar cambios</span>
+  </ion-button>
+
+</ion-content>

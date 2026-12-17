@@ -1,0 +1,152 @@
+// src/app/core/components/phone-input/phone-input.component.scss
+
+:host {
+  display: block;
+}
+
+ion-item.bc-input {
+  --background: var(--bc-surface-2);
+  --border-radius: var(--bc-radius-md);
+  --padding-start: 14px;
+  --padding-end: 12px;
+  --inner-padding-end: 0;
+  border-radius: var(--bc-radius-md);
+  margin-bottom: 10px;
+  border: 1.5px solid transparent;
+
+  &.bc-input--invalid {
+    border-color: var(--ion-color-danger);
+  }
+
+  > ion-icon {
+    color: var(--ion-color-medium);
+    margin-right: 8px;
+  }
+}
+
+.phone-field {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+
+  &__label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ion-color-medium);
+    margin: 0 0 2px;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__divider {
+    width: 1px;
+    height: 18px;
+    background: var(--ion-border-color);
+    flex-shrink: 0;
+  }
+
+  ion-input {
+    --padding-top: 2px;
+    --padding-bottom: 2px;
+    --padding-start: 0;
+    font-size: 14.5px;
+    min-height: 28px;
+  }
+}
+
+.country-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ion-text-color);
+  flex-shrink: 0;
+  cursor: pointer;
+
+  &__flag {
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  ion-icon {
+    font-size: 13px;
+    color: var(--ion-color-medium);
+  }
+}
+
+.country-searchbar {
+  --background: var(--bc-surface-2);
+  --border-radius: var(--bc-radius-md);
+  --box-shadow: none;
+  padding: 0 14px 8px;
+}
+
+.country-list-content {
+  --background: var(--ion-background-color);
+}
+
+.country-list {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 14px 24px;
+  gap: 6px;
+}
+
+.country-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid transparent;
+  background: var(--bc-surface-1);
+  border-radius: var(--bc-radius-md);
+  padding: 12px 14px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--ion-text-color);
+  cursor: pointer;
+
+  &--active {
+    border-color: var(--ion-color-primary);
+    background: rgba(45, 143, 255, 0.06);
+  }
+
+  &__flag {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+  }
+
+  &__dial {
+    color: var(--ion-color-medium);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  &__check {
+    color: var(--ion-color-primary);
+    font-size: 18px;
+  }
+}
+
+.country-empty {
+  text-align: center;
+  color: var(--ion-color-medium);
+  font-size: 13px;
+  padding: 24px 0;
+}

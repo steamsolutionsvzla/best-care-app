@@ -1,0 +1,123 @@
+<!-- src/app/inicio/inicio.page.html -->
+<ion-content class="inicio-content">
+
+  <!-- ===== Hero superior (tarjeta principal full-bleed) ===== -->
+  <div class="profile-card" (click)="goToEditProfile()" role="button" tabindex="0">
+    <div class="profile-card-top">
+      <div class="brand">
+        <img width="110" src="assets/imgs/bclinic_inline_logo_white.webp" alt="Logo">
+      </div>
+
+    </div>
+
+    <div class="profile-card-body">
+      <div *ngIf="hasProfileData()" class="profile-avatar">
+        <img [src]="profile().avatarUrl || 'assets/imgs/icn-avatar.svg'" alt="avatar" />
+        <span class="profile-avatar-badge" aria-hidden="true">
+          <ion-icon name="checkmark"></ion-icon>
+        </span>
+      </div>
+
+      <div class="profile-card-info" *ngIf="hasProfileData(); else welcomeInfo">
+        <h2>{{ fullName() }}</h2>
+        <!-- <p *ngIf="profile().birthDate">Nac. {{ profile().birthDate | date:'d MMM y':'':'es-MX' }} · {{ age() }} años</p> -->
+      </div>
+
+      <ng-template #welcomeInfo>
+        <div class="profile-card-info profile-card-info--welcome">
+          <p class="welcome-message"><strong>Te damos la bienvenida</strong>, completa tus datos para que podamos cuidar
+            de ti</p>
+          <span class="welcome-cta">
+            Completar perfil
+            <ion-icon name="chevron-forward"></ion-icon>
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- ===== Miniatura del QR de emergencia ===== -->
+      <button type="button" class="profile-card-qr" aria-label="Ver mi código QR de emergencia completo"
+        (click)="$event.stopPropagation(); openQr()">
+        <img *ngIf="qrDataUrl() as src" [src]="src" alt="Código QR de emergencia" />
+        <ion-icon *ngIf="!qrDataUrl()" name="qr-code-outline"></ion-icon>
+        <span class="profile-card-qr-expand">
+          <ion-icon name="expand-outline"></ion-icon>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== Slider de banners ===== -->
+  <div class="banner-section">
+    <div #bannerSlider class="banner-slider" (scroll)="onBannerScroll($event)" role="region"
+      aria-label="Avisos y accesos rápidos">
+      <div *ngFor="let banner of banners" class="banner-card" [class]="'banner-card--' + banner.theme" /*
+        (click)="openBanner(banner)" */ role="button" tabindex="0">
+        <ion-icon [name]="banner.icon" class="banner-watermark" aria-hidden="true"></ion-icon>
+        <div class="banner-overlay">
+          <h3>{{ banner.title }}</h3>
+          <p>{{ banner.subtitle }}</p>
+          <!-- <span class="banner-cta">
+            {{ banner.cta }}
+            <ion-icon name="chevron-forward"></ion-icon>
+          </span> -->
+        </div>
+      </div>
+    </div>
+
+    <div class="banner-dots" aria-hidden="true">
+      <button *ngFor="let b of banners; let i = index" type="button" class="banner-dot"
+        [class.banner-dot--active]="activeBanner() === i" (click)="scrollToBanner(i)"></button>
+    </div>
+  </div>
+
+  <!-- ===== Grid 2 columnas: Gestionar datos ===== -->
+  <div class="inicio-body">
+    <h3 class="section-title">Gestionar datos</h3>
+
+    <div class="bc-grid" role="list">
+      <button *ngFor="let tab of profileTabs" type="button" class="bc-grid-card" role="listitem"
+        [attr.aria-label]="'Ver ' + tab.label" (click)="openSegment(tab.value)">
+        <div class="bc-grid-head">
+          <div class="bc-select-icon" [class]="tab.colorClass">
+            <ion-icon [name]="tab.icon"></ion-icon>
+          </div>
+          <ion-icon name="chevron-forward" class="bc-select-chevron"></ion-icon>
+        </div>
+        <div class="bc-grid-body">
+          <strong>{{ tab.label }}</strong>
+          <span>{{ countLabel(tab.value) }}</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== Modal: QR de emergencia ===== -->
+  <ion-modal [isOpen]="isQrOpen()" [breakpoints]="[0, 0.85, 1]" [initialBreakpoint]="0.85" (didDismiss)="closeQr()"
+    class="bc-add-modal bc-qr-modal">
+    <ng-template>
+      <ion-content class="ion-padding bc-modal-content">
+        <div class="bc-modal-head">
+          <div class="bc-modal-head-text">
+            <span class="bc-modal-eyebrow">Best Care</span>
+            <h2 class="bc-modal-title">Tu QR de emergencia</h2>
+          </div>
+          <button type="button" class="bc-modal-close" (click)="closeQr()" aria-label="Cerrar">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+
+        <p class="bc-qr-subtitle">Muéstralo en caso de emergencia para que el personal médico acceda a tu ficha.</p>
+
+        <div class="bc-qr-box">
+          <img *ngIf="qrDataUrl() as src" [src]="src" alt="Código QR de emergencia" />
+          <div class="bc-qr-placeholder" *ngIf="!qrDataUrl()">
+            <ion-icon name="qr-code-outline"></ion-icon>
+          </div>
+        </div>
+
+        <p class="modal-error" *ngIf="qrError()">{{ qrError() }}</p>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+</ion-content>
