@@ -86,6 +86,8 @@ export class EditarPerfilPage {
   documentType: DocumentType = 'V';
   documentId = '';
   avatarUrl = signal<string | undefined>(undefined);
+  /** Foto con la que se abrió la pantalla; permite saber si cambió. */
+  private originalAvatarUrl: string | undefined = undefined;
 
   // Cuenta
   email = '';
@@ -147,6 +149,7 @@ export class EditarPerfilPage {
     this.documentType = profile.documentType ?? 'V';
     this.documentId = profile.documentId ?? '';
     this.avatarUrl.set(profile.avatarUrl);
+    this.originalAvatarUrl = profile.avatarUrl;
 
     this.email = this.authService.currentUser()?.email ?? '';
     this.originalEmail = this.email;
@@ -292,6 +295,8 @@ export class EditarPerfilPage {
     const docId = String(this.documentId ?? '').trim();
     const origDocId = String(this.originalDocumentId ?? '').trim();
     const documentChanged = docId !== origDocId || this.documentType !== this.originalDocumentType;
+    const currentAvatar = this.avatarUrl();
+    const avatarChanged = currentAvatar !== this.originalAvatarUrl;
 
     this.submitting.set(true);
     try {
@@ -308,7 +313,6 @@ export class EditarPerfilPage {
         blood_type: this.bloodType,
         weight_kg: weightKg,
         height_m: heightM,
-        avatar_url: this.avatarUrl(),
       });
 
       // Mantener el correo de la sesión al día para que la UI y el próximo
@@ -316,6 +320,20 @@ export class EditarPerfilPage {
       if (emailChanged) {
         this.authService.currentUser.update((u) => (u ? { ...u, email: newEmail } : u));
         this.originalEmail = newEmail;
+      }
+
+      if (avatarChanged && currentAvatar) {
+        try {
+          await this.patientData.uploadAvatar(token, currentAvatar);
+          this.originalAvatarUrl = currentAvatar;
+        } catch (err) {
+          console.error('[BestCare][editar-perfil] no se pudo guardar la foto en el servidor', err);
+          throw new Error(
+            err instanceof Error && err.message
+              ? `Tus datos se guardaron, pero no se pudo guardar la foto: ${err.message}`
+              : 'Tus datos se guardaron, pero no se pudo guardar la foto. Intenta de nuevo.',
+          );
+        }
       }
 
       const toast = await this.toastController.create({

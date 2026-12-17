@@ -5,7 +5,13 @@ import { MedicalRecord } from '../models/medical-record.model';
 import { HealthCenter } from '../models/health-center.model';
 import { ApiService } from './api.service';
 import { MedicalRecordStorageService } from './medical-record-storage.service';
-import { UpdatePatientRequest, FhirPatient, FhirBundle } from '../models/api-dto.model';
+import {
+  UpdatePatientRequest,
+  UpdateAvatarRequest,
+  UpdateAvatarResponse,
+  FhirPatient,
+  FhirBundle,
+} from '../models/api-dto.model';
 import { fhirPatientToProfile, fhirPatientToMedicalRecord } from '../utils/fhir-patient.mapper';
 
 const EMPTY_PROFILE: PatientProfile = {
@@ -135,12 +141,12 @@ export class PatientDataService {
 
   /** Puebla profile/medicalRecord a partir de la respuesta FHIR de /patient/me */
   setFromFhir(fhirPatient: FhirPatient, userId: string): void {
-    // El recurso FHIR de Bigback no trae avatarUrl (ver fhir-patient.mapper.ts),
-    // así que se conserva el que ya esté en memoria para no perderlo en
-    // cada login/refresh; hydrateLocalCollections lo termina de restaurar
-    // desde el caché en disco justo después (ver AuthService.loadProfile).
+    // Si ya hay avatar en memoria (p. ej. recién elegido) se conserva; si no,
+    // el mapper usa FHIR photo[] para restaurar la foto guardada en Odoo.
+    // hydrateLocalCollections sigue usando el caché local como respaldo.
     const currentAvatarUrl = this.profile().avatarUrl;
-    this.profile.set(fhirPatientToProfile(fhirPatient, userId, currentAvatarUrl));
+    const currentQrSecureToken = this.profile().qrSecureToken;
+    this.profile.set(fhirPatientToProfile(fhirPatient, userId, currentAvatarUrl, currentQrSecureToken));
     this.medicalRecord.set(fhirPatientToMedicalRecord(fhirPatient, userId));
   }
 
@@ -175,6 +181,25 @@ export class PatientDataService {
     if (!this.profile().avatarUrl && cached.profile.avatarUrl) {
       this.profile.update((p) => ({ ...p, avatarUrl: cached.profile.avatarUrl }));
     }
+    if (!this.profile().qrSecureToken && cached.profile.qrSecureToken) {
+      this.profile.update((p) => ({ ...p, qrSecureToken: cached.profile.qrSecureToken }));
+    }
+  }
+
+  /**
+   * Persiste el snapshot actual (perfil + registro médico) en el
+   * almacenamiento seguro del dispositivo. Se llama tras un login/restauración
+   * online para que el qrSecureToken quede disponible también sin conexión.
+   * Un fallo de almacenamiento no debe interrumpir el inicio de sesión.
+   */
+  async persistLocalSnapshot(): Promise<void> {
+    const profile = this.profile();
+    if (!profile.userId) return;
+    try {
+      await this.localCache.save(profile.userId, profile, this.medicalRecord());
+    } catch (err) {
+      console.error('[BestCare][PatientDataService] no se pudo persistir el snapshot local', err);
+    }
   }
 
   /**
@@ -206,22 +231,12 @@ export class PatientDataService {
   /**
    * POST /api/v2/patient/update
    *
-   * OJO con el avatar: igual que allergies/currentMedications/diagnoses/
-   * emergencyContacts (ver comentario en MedicalRecordStorageService),
-   * Bigback/FHIR no tiene dónde guardar avatarUrl, así que esta es la
-   * ÚNICA fuente de verdad de la foto de perfil: el caché local en disco
-   * (SecureStoragePlugin). Antes, este método nunca llamaba a
-   * `localCache.save(...)`, así que una foto nueva solo vivía en el
-   * signal en RAM y desaparecía al cerrar la app o, peor, al terminar
-   * este mismo método si el backend respondía con el recurso Patient
-   * (`setFromFhir` la pisaba con `undefined`). Se corrige:
-   * 1) dándole prioridad al avatar recién elegido en el formulario sobre
-   *    cualquier valor que venga (o no) de Bigback, y
-   * 2) persistiendo siempre el resultado final en el caché local.
+   * Actualiza los datos de texto del perfil (la foto va por uploadAvatar()).
+   * Al final persiste el snapshot en el caché local. La foto local se conserva
+   * durante el mapeo de la respuesta para no pisarla con la del servidor.
    */
   async updateProfile(authToken: string, changes: Omit<UpdatePatientRequest, 'auth_token'>): Promise<void> {
     const body: UpdatePatientRequest = { auth_token: authToken, ...changes };
-    const newAvatarUrl = changes['avatar_url'] as string | undefined;
 
     const updated = await this.api.post<FhirPatient | { ok?: boolean; correo?: string }>(
       '/patient/update',
@@ -240,7 +255,12 @@ export class PatientDataService {
     if (updated && (updated as FhirPatient).resourceType === 'Patient') {
       userId = userId || (updated as FhirPatient).id || '';
       this.profile.set(
-        fhirPatientToProfile(updated as FhirPatient, userId, newAvatarUrl ?? this.profile().avatarUrl),
+        fhirPatientToProfile(
+          updated as FhirPatient,
+          userId,
+          this.profile().avatarUrl,
+          this.profile().qrSecureToken,
+        ),
       );
       this.medicalRecord.set(fhirPatientToMedicalRecord(updated as FhirPatient, userId));
       await this.hydrateLocalCollections(userId);
@@ -264,7 +284,6 @@ export class PatientDataService {
         gender: gender ?? p.gender,
         documentType: documentType ?? p.documentType,
         documentId: documentId ?? p.documentId,
-        avatarUrl: newAvatarUrl ?? p.avatarUrl,
       }));
       if (bloodType) {
         this.medicalRecord.update((m) => ({ ...m, bloodType }));
@@ -297,7 +316,12 @@ export class PatientDataService {
         { fhir: true, retries: 1 },
       );
       if (me?.resourceType === 'Patient') {
-        const real = fhirPatientToProfile(me, userId || me.id || '', this.profile().avatarUrl);
+        const real = fhirPatientToProfile(
+          me,
+          userId || me.id || '',
+          this.profile().avatarUrl,
+          this.profile().qrSecureToken,
+        );
         this.profile.set(real);
         const sent = String(changes['document_id']).trim();
         if (real.documentId.trim() !== sent) {
@@ -310,6 +334,24 @@ export class PatientDataService {
     }
 
     await this.localCache.save(userId, this.profile(), this.medicalRecord());
+  }
+
+  /**
+   * POST /api/v2/patient/avatar
+   *
+   * Sube la foto de perfil (data URL JPEG) al backend para guardarla en
+   * image_1920. Si el backend la acepta, actualiza profile().avatarUrl y
+   * persiste el snapshot local; si falla, lanza el error de la API.
+   */
+  async uploadAvatar(authToken: string, avatarDataUrl: string): Promise<void> {
+    const body: UpdateAvatarRequest = { auth_token: authToken, image: avatarDataUrl };
+    await this.api.post<UpdateAvatarResponse>('/patient/avatar', body);
+
+    const userId = this.profile().userId;
+    this.profile.update((p) => ({ ...p, avatarUrl: avatarDataUrl }));
+    if (userId) {
+      await this.localCache.save(userId, this.profile(), this.medicalRecord());
+    }
   }
 
   /** GET /fhir/Patient?identifier=<cedula> */

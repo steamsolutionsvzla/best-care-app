@@ -13,4 +13,10 @@ export interface PatientProfile {
     gender: Gender;
     phoneNumber: string;
     avatarUrl?: string;
+    /**
+     * Token opaco del paciente para la ficha pública de emergencia
+     * (/patient/sync/<token>). Se obtiene de la extensión FHIR
+     * "urn:bestclinic:ext:qrToken" y solo debe usarse para construir el QR.
+     */
+    qrSecureToken?: string;
 }

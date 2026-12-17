@@ -27,6 +27,7 @@ import {
 import { toDataURL } from 'qrcode';
 import { PatientDataService } from '../core/services/patient-data.service';
 import { EditarPerfilPage } from '../perfil/editar-perfil/editar-perfil.page';
+import { buildPatientCardUrl } from '../core/utils/patient-qr.util';
 
 type ProfileTab = 'datos' | 'alergias' | 'medicamentos' | 'diagnosticos' | 'contactos';
 
@@ -113,11 +114,9 @@ export class InicioPage {
   qrDataUrl = signal<string | null>(null);
   qrError = signal('');
 
-  private qrPayload = computed(() => {
-    const p = this.profile();
-    const id = p.userId || p.documentId || 'sin-id';
-    return `bestcare://emergencia/${id}`;
-  });
+  private qrPayload = computed(() => buildPatientCardUrl(this.profile().qrSecureToken));
+  /** Evita que una generación async vieja pise el QR de un perfil más reciente. */
+  private qrRequestId = 0;
 
   constructor(
     private patientData: PatientDataService,
@@ -141,7 +140,8 @@ export class InicioPage {
     });
 
     effect(() => {
-      this.generateQr();
+      const payload = this.qrPayload();
+      void this.generateQr(payload);
     });
   }
 
@@ -217,18 +217,27 @@ export class InicioPage {
     }
   }
 
-  private async generateQr() {
+  private async generateQr(payload: string | null = this.qrPayload()) {
+    const requestId = ++this.qrRequestId;
     this.qrError.set('');
+    if (!payload) {
+      this.qrDataUrl.set(null);
+      this.qrError.set('Tu código QR se habilitará cuando tu perfil se sincronice con el servidor.');
+      return;
+    }
     try {
-      const url = await toDataURL(this.qrPayload(), {
+      const url = await toDataURL(payload, {
         errorCorrectionLevel: 'M',
         margin: 1,
         width: 320,
         color: { dark: '#0B1F3A', light: '#FFFFFF' },
       });
+      if (requestId !== this.qrRequestId) return;
       this.qrDataUrl.set(url);
     } catch (err) {
+      if (requestId !== this.qrRequestId) return;
       console.error('[BestCare][generateQr] no se pudo generar el código QR', err);
+      this.qrDataUrl.set(null);
       this.qrError.set('No se pudo generar el código. Intenta de nuevo.');
     }
   }

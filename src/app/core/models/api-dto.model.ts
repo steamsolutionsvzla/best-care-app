@@ -60,7 +60,6 @@ export interface UpdatePatientRequest {
   gender?: string;
   document_type?: string;
   document_id?: string;
-  avatar_url?: string;
   blood_type?: string;
   /** Peso en kg. Llave confirmada contra producción (ver smoke-test.sh). */
   weight_kg?: number;
@@ -77,6 +76,20 @@ export interface UpdatePatientRequest {
   [key: string]: unknown;
 }
 
+/** POST /api/v2/patient/avatar */
+export interface UpdateAvatarRequest {
+  auth_token: string;
+  /** Data URL de la imagen (data:image/jpeg;base64,...) */
+  image: string;
+}
+
+export interface UpdateAvatarResponse {
+  id?: number | string;
+  has_photo?: boolean;
+  content_type?: string;
+  size?: number;
+}
+
 /** Recurso FHIR Patient simplificado a los campos que consumimos hoy */
 export interface FhirPatient {
   resourceType: 'Patient';
@@ -86,6 +99,8 @@ export interface FhirPatient {
   telecom?: { system: string; value: string }[];
   gender?: 'male' | 'female' | 'other' | 'unknown';
   birthDate?: string;
+  /** Foto embebida por el backend: data en base64 simple (sin prefijo data:). */
+  photo?: { contentType?: string; data?: string }[];
   extension?: { url: string; valueString?: string;[key: string]: unknown }[];
   meta?: { lastUpdated?: string };
   [key: string]: unknown;
