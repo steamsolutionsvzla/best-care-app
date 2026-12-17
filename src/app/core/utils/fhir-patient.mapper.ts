@@ -27,6 +27,8 @@ import { MedicalRecord, BloodType } from '../models/medical-record.model';
  *  - extension urn:bestclinic:ext:qrToken: se lee solo para construir la URL
  *    pública del QR de emergencia (/patient/sync/<token>). Es sensible:
  *    nunca debe registrarse en logs ni mostrarse en pantalla.
+ *  - photo[]: foto de perfil guardada en Odoo (image_1920), en base64 simple.
+ *    Se convierte a data URL para usarla como avatarUrl de la app.
  *  - Medicamentos, diagnósticos y contactos de emergencia NO vienen en el Patient
  *    (siguen viviendo solo en el caché local del dispositivo).
  */
@@ -66,6 +68,17 @@ function readQrToken(fhir: FhirPatient): string | undefined {
   return token ? token : undefined;
 }
 
+/** Foto de perfil desde FHIR photo[] como data URL; undefined si no viene. */
+function readPhotoDataUrl(fhir: FhirPatient): string | undefined {
+  const photo = fhir.photo?.find((p) => typeof p?.data === 'string' && p.data.trim().length > 0);
+  if (!photo?.data) return undefined;
+  const data = photo.data.replace(/\s+/g, '');
+  if (!data) return undefined;
+  if (data.startsWith('data:image/')) return data;
+  const contentType = photo.contentType?.trim() || 'image/jpeg';
+  return `data:${contentType};base64,${data}`;
+}
+
 export function fhirPatientToProfile(
   fhir: FhirPatient,
   userId: string,
@@ -87,9 +100,9 @@ export function fhirPatientToProfile(
     birthDate: fhir.birthDate ?? '',
     gender: mapGender(fhir.gender),
     phoneNumber: phone,
-    // Bigback/FHIR no expone la foto de perfil: se conserva la que ya exista
-    // localmente para que profile.set(...) no la pise con undefined.
-    avatarUrl: existingAvatarUrl,
+    // Si ya hay una foto local (recién elegida o en caché) se conserva; si no,
+    // se restaura la foto guardada en el backend (image_1920 -> FHIR photo).
+    avatarUrl: existingAvatarUrl ?? readPhotoDataUrl(fhir),
     // Si el recurso FHIR no trae la extensión qrToken, se conserva el que ya
     // tuviéramos (caché local o login previo) para no invalidar el QR.
     qrSecureToken: readQrToken(fhir) ?? existingQrSecureToken,

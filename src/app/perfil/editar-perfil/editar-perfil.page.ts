@@ -81,6 +81,8 @@ export class EditarPerfilPage {
   documentType: DocumentType = 'V';
   documentId = '';
   avatarUrl: string | undefined = undefined;
+  /** Foto con la que se abrió la pantalla; permite saber si cambió. */
+  private originalAvatarUrl: string | undefined = undefined;
 
   // Cuenta
   email = '';
@@ -140,6 +142,7 @@ export class EditarPerfilPage {
     this.documentType = profile.documentType;
     this.documentId = profile.documentId;
     this.avatarUrl = profile.avatarUrl;
+    this.originalAvatarUrl = profile.avatarUrl;
 
     this.email = this.authService.currentUser()?.email ?? '';
     this.originalEmail = this.email;
@@ -220,6 +223,7 @@ export class EditarPerfilPage {
     // La cédula solo se envía si el usuario la cambió.
     const documentChanged =
       this.documentId.trim() !== this.originalDocumentId.trim() || this.documentType !== this.originalDocumentType;
+    const avatarChanged = this.avatarUrl !== this.originalAvatarUrl;
 
     this.submitting.set(true);
     try {
@@ -237,8 +241,21 @@ export class EditarPerfilPage {
         is_organ_donor: this.isOrganDonor,
         weight_kg: weightKg,
         height_m: heightM,
-        avatar_url: this.avatarUrl,
       });
+
+      if (avatarChanged && this.avatarUrl) {
+        try {
+          await this.patientData.uploadAvatar(token, this.avatarUrl);
+          this.originalAvatarUrl = this.avatarUrl;
+        } catch (err) {
+          console.error('[BestCare][editar-perfil] no se pudo guardar la foto en el servidor', err);
+          throw new Error(
+            err instanceof Error && err.message
+              ? `Tus datos se guardaron, pero no se pudo guardar la foto: ${err.message}`
+              : 'Tus datos se guardaron, pero no se pudo guardar la foto. Intenta de nuevo.',
+          );
+        }
+      }
 
       // Mantener el correo de la sesión al día para que la UI y el próximo
       // precargado del formulario muestren el nuevo.
