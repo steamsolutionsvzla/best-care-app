@@ -1,7 +1,0 @@
-{
-  "name": "best-care",
-  "integrations": {
-    "capacitor": {}
-  },
-  "type": "angular-standalone"
-}
